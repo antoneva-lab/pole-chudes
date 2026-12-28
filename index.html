@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f3222f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff5e8'/%3E%3C/svg%3E">
+<title>Біблійне поле чудес</title>
+<meta name="claude:search" content="Біблійне поле чудес – командна гра для молодіжного вечора на проєкторі, у стилі телешоу Wheel of Fortune. Ведучий крутить барабан, відкриває літери, перевіряє слово й веде рахунок команд. Яскравий синьо-червоний дизайн, 40 біблійних слів, раунди, таймер і п'єдестал переможців.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Unbounded;src:url(fonts/unbounded-cyrillic.woff2);font-weight:200 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Unbounded;src:url(fonts/unbounded-latin.woff2);font-weight:200 900;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:Onest;src:url(fonts/onest-cyrillic.woff2);font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;src:url(fonts/onest-latin.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+:root{color-scheme:light;--blue:#1d3bdc;--deep:#1229a6;--ink:#0c1650;--paper:#fff5e8;--red:#f3222f;--wine:#7d0f36;--sky:#a5cdff;--ease:cubic-bezier(.2,.9,.25,1.15)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{font-size:clamp(11px,min(1.15vw,2.05vh),60px)}@media(max-aspect-ratio:1/1){html{font-size:clamp(15px,1.9vw,30px)}}
+body{margin:0;background:var(--blue);color:var(--paper);font:500 1rem/1.4 Onest,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,p{margin:0}h1,h2,h3,.disp{font-family:Unbounded,Onest,sans-serif;font-weight:800;line-height:1.08}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:max(2.75rem,30px);border-radius:99em;padding:.6em 1.3em;font-weight:700;background:var(--deep);color:var(--paper);transition:transform .2s var(--ease),background .2s,opacity .2s}
+button:hover:not(:disabled){transform:translateY(-2px)}button:active:not(:disabled){transform:scale(.96)}
+button:disabled{cursor:default;opacity:.38}
+button.go{background:var(--red);color:#fff}button.light{background:var(--paper);color:var(--ink)}
+:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+[hidden]{display:none!important}
+.view{position:absolute;inset:0;display:none}.view.on{display:grid}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#rays{position:fixed;left:50%;top:50%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(#ffffff0c 0 9deg,#0000 9deg 18deg);animation:turn 160s linear infinite;pointer-events:none}
+@keyframes turn{to{transform:rotate(360deg)}}
+.wheel{position:relative;width:var(--w);height:var(--w);flex:none}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wheel .disc{will-change:transform}
+.wheel .bulb{animation:bulb 1.2s steps(2,jump-none) infinite}.wheel .bulb:nth-child(even){animation-delay:-.6s}
+@keyframes bulb{from{opacity:1}to{opacity:.35}}
+.flap{position:absolute;left:50%;top:-4.5%;width:9%;height:15%;margin-left:-4.5%;transform-origin:50% 25%;z-index:2}
+.hub{position:absolute;left:50%;top:50%;width:27%;height:27%;transform:translate(-50%,-50%)!important;border-radius:50%;padding:0;background:var(--red);color:#fff;font:800 calc(var(--w)*.032)/1.1 Unbounded,sans-serif;box-shadow:0 0 0 calc(var(--w)*.014) var(--paper),0 calc(var(--w)*.02) calc(var(--w)*.05) #0006;opacity:1!important}
+.ready .hub{animation:beat 1.3s ease-in-out infinite}
+@keyframes beat{50%{box-shadow:0 0 0 calc(var(--w)*.03) var(--paper),0 calc(var(--w)*.02) calc(var(--w)*.05) #0006}}
+
+#start{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;overflow:hidden auto;overflow-x:clip}
+#start>.txt{padding:1.5rem 0 1.5rem 4rem;display:grid;gap:1.4rem;z-index:2}
+#start h1{font-size:6.1rem;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-.035em}
+#start .big{--w:min(58vw,118vh);position:absolute;left:62vw;top:50%;margin-top:calc(var(--w)/-2);animation:turnin 1.2s var(--ease)}
+@keyframes turnin{from{transform:translateX(60%) rotate(90deg)}}
+.lead{font-size:1.45rem;max-width:30em}
+.set{background:var(--paper);color:var(--ink);border-radius:2rem;padding:1.5rem 1.8rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.6rem;max-width:44rem}#names{grid-column:1/-1}
+.opt{display:grid;gap:.4rem;align-content:start}
+.seg{display:flex;flex-wrap:wrap;gap:.35rem}.seg button{background:#0c165014;color:var(--ink);padding:.35em .95em}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+#names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;padding:.5em .9em;background:#0c165014;color:var(--ink);font-weight:700;font-size:max(13px,1em)}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+#start .go{font-size:1.35rem;padding:.75em 1.7em}
+#b-join{display:none;color:inherit;padding:.6em 0;font-weight:700}
+@media (max-aspect-ratio:1/1){
+ #b-join:not([hidden]){display:inline-block}
+ #start{grid-template-columns:minmax(0,1fr);overflow:auto;align-items:start}
+ #start>.txt{padding:max(20px,2rem) 18px 40px}
+ #start .big{--w:120vw;left:32vw;top:0;margin-top:-62vw;opacity:.9}#start h1{margin-top:52vw;font-size:15vw}
+ #names{grid-template-columns:repeat(2,minmax(0,1fr))}.set{grid-template-columns:minmax(0,1fr)}
+ button,input[type=text]{min-height:44px}input[type=text]{font-size:16px}
+}
+</style>
+<div id="rays"></div>
+
+<main id="start" class="view on">
+  <div class="big wheel"></div>
+  <div class="txt">
+    <h1 class="long">Поле чудес</h1>
+    <p class="lead">Біблійні слова, барабан і команди. Крутіть, називайте літери, відгадуйте слово.</p>
+    <div class="set">
+      <div class="opt"><b>Скільки команд</b><div class="seg" id="o-teams"></div></div>
+      <div class="opt"><b>Скільки раундів</b><div class="seg" id="o-rounds"></div></div>
+      <div id="names"></div>
+      <div class="opt"><b>Час на літеру</b><div class="seg" id="o-time"></div></div>
+      <div class="opt"><b>Команда, що вгадала літеру</b><div class="seg" id="o-turns"></div></div>
+    </div>
+    <div class="row">
+      <button class="go" id="b-play">Почати гру</button>
+      <button class="light" id="b-resume" hidden>Продовжити гру</button>
+      <button class="light" id="b-phones">Підключити телефони</button>
+      <button id="b-rules">Правила</button>
+      <button id="b-list">Питання й відповіді</button>
+      <a id="b-join" href="go.html">Я гравець, маю код</a>
+    </div>
+  </div>
+</main>
+
+<style>
+#game{grid-template:auto minmax(0,1fr) auto/minmax(0,41fr) minmax(0,59fr);gap:1.1rem 2.4rem;padding:1.2rem 2.2rem 1.5rem}
+#top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+#top .disp{font-size:1.25rem}#top span{color:var(--sky);margin-left:1rem;font-weight:600}
+#top button{padding:.4em 1em;font-size:.95rem;min-height:2.4rem}
+#left{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1.4rem;justify-items:center}
+#stage{container-type:size;width:100%;height:100%;display:grid;place-items:center;padding-top:1.4rem}
+#stage .wheel{--w:min(98cqw,95cqh)}
+#acts{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center}#acts button{font-size:1.1rem}
+#right{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1.1rem}
+#clue{font-size:2.05rem;font-weight:600;line-height:1.28;text-wrap:balance}
+#board{container-type:size;display:grid;align-content:center;justify-items:start;perspective:1200px}
+.word{display:flex;gap:var(--g);margin-block:calc(var(--g)*.9)}
+#board{--g:.45rem}
+.tile{--t:min(calc((100cqw - (var(--n) - 1)*var(--g))/var(--n)),calc((100cqh/var(--l) - 2*var(--g))*.78),7.4rem);width:var(--t);height:calc(var(--t)*1.24);position:relative;transform-style:preserve-3d;transition:transform .75s var(--ease);animation:drop .6s var(--ease) backwards;animation-delay:calc(var(--i)*45ms);padding:0;min-height:0;background:none;border-radius:calc(var(--t)*.17)}
+@keyframes drop{from{transform:translateY(-60vh) rotateZ(-20deg)}}
+.tile i{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;display:grid;place-items:center;font:800 calc(var(--t)*.6)/1 Unbounded,sans-serif}
+.tile .bk{background:linear-gradient(160deg,#fff,#cfe1ff);box-shadow:0 calc(var(--t)*.07) 0 #8fb4f0}
+.tile .fr{background:var(--paper);color:var(--ink);transform:rotateX(180deg);box-shadow:0 calc(var(--t)*-.07) 0 #e2c9a5}
+.tile.open{transform:rotateX(180deg);transition-delay:calc(var(--k,0)*260ms)}
+.tile.open .fr{box-shadow:0 calc(var(--t)*.07) 0 #e2c9a5}
+.tile.hot .fr{animation:hot 1.7s calc(var(--k,0)*260ms + .2s) backwards}
+@keyframes hot{0%,60%{background:var(--red);color:#fff}}
+.tile.sign{width:calc(var(--t)*.4);animation:none}.tile.sign i{color:var(--paper)}
+.picking .tile:not(.open):not(.sign){cursor:pointer}.picking .tile:not(.open) .bk{animation:pick 1s infinite alternate}
+@keyframes pick{to{background:var(--red)}}
+#say{display:flex;align-items:center;gap:1rem;min-height:3.4rem;font-size:1.45rem;font-weight:700}
+#say b{font-family:Unbounded}#clock{flex:none;width:3.4rem;height:3.4rem;border-radius:50%;display:grid;place-items:center;font:800 1.2rem Unbounded;background:radial-gradient(var(--blue) 58%,#0000 60%),conic-gradient(var(--paper) calc(var(--p)*1%),var(--deep) 0)}
+#clock.low{background:radial-gradient(var(--red) 58%,#0000 60%),conic-gradient(#fff calc(var(--p)*1%),var(--wine) 0)}
+#keys{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:.45rem}
+#keys button{padding:0;min-height:0;height:3.5rem;border-radius:.9rem;font:700 1.45rem Unbounded;background:var(--deep)}#keys button:disabled{opacity:.7}
+#keys.live button:not(:disabled){background:var(--paper);color:var(--ink)}
+#keys button.no{background:var(--wine)!important;color:#ffffff80!important;opacity:.7}#keys button.yes{background:var(--sky)!important;color:var(--ink)!important;opacity:.55}
+#fact .go{font-size:1.2rem}#fact{background:var(--paper);color:var(--ink);border-radius:1.8rem;padding:1.3rem 1.8rem;display:grid;gap:.8rem;animation:up .7s var(--ease)}
+#fact h2{font-size:1.7rem}#fact p{font-size:1.4rem}
+@keyframes up{from{transform:translateY(3rem);opacity:0}}
+#teams{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:.9rem}
+.team{display:flex;align-items:center;justify-content:space-between;gap:.8rem;text-align:left;border-radius:1.5rem;padding:.8rem 1.4rem;background:var(--deep);transition:transform .45s var(--ease),background .3s,color .3s}
+.team span{font-size:1.25rem;line-height:1.2}.team i{font-style:normal;display:block;overflow-wrap:anywhere}#teams.many .team{flex-direction:column;align-items:flex-start;justify-content:center;gap:.15rem;padding:.6rem 1rem}#teams.many span{font-size:1.05rem}#teams.many b{font-size:1.5rem;line-height:1.1}.team small{display:block;font-size:.95rem;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis}.team small:empty{display:none}.team b{font:800 1.9rem Unbounded}
+.team{position:relative}.team em{position:absolute;right:1.2rem;top:-1rem;padding:.15em .6em;border-radius:9em;background:var(--red);color:#fff;font:800 1.5rem Unbounded;animation:fly 1.7s var(--ease) both;pointer-events:none}.team.minus em{background:var(--wine)}@keyframes fly{0%{transform:translateY(2rem) scale(.4);opacity:0}25%,70%{transform:translateY(-1.2rem);opacity:1}100%{transform:translateY(-3.4rem);opacity:0}}
+#b-net.off{background:var(--wine)}
+.team.act,.team.act:hover:not(:disabled){background:var(--paper);color:var(--ink);transform:translateY(-.5rem) scale(1.02)}.team.act b{color:var(--red)}
+.team.plus b{animation:pop .5s var(--ease)}@keyframes pop{50%{transform:scale(1.45)}}
+.team.minus{animation:shake .5s}@keyframes shake{25%{translate:-12px}50%{translate:10px}75%{translate:-6px}}
+@media (max-aspect-ratio:1/1){
+ #game{grid-template:none/minmax(0,1fr);align-content:start;overflow:auto;padding:14px 16px 28px;gap:18px}
+ #top{flex-wrap:wrap}#stage{height:min(82vw,52vh)}#board{height:calc(var(--l)*min(26vw,130px))}#keys button{min-height:0;height:44px;font-size:16px}#keys{gap:4px}#clue{font-size:20px}
+ #teams{grid-template-columns:repeat(2,minmax(0,1fr))}.team{padding:.6rem 1rem}.team span{font-size:1rem}.team b{font-size:1.2rem}
+}
+</style>
+<main id="game" class="view">
+  <header id="top"><div><b class="disp" id="t-round"></b><span id="t-cat"></span></div>
+    <div class="row"><button id="b-net">Телефони</button><button id="b-undo">Скасувати крок</button><button id="b-open">Відкрити слово</button><button id="b-sound"></button><button id="b-full">На весь екран</button><button id="b-menu">Меню</button></div></header>
+  <section id="left"><div id="stage"><div class="wheel" id="wheel"></div></div>
+    <div id="acts"><button class="light" id="b-word">Назвати слово</button><button id="b-pass">Передати хід</button></div></section>
+  <section id="right">
+    <p id="clue"></p><div id="board"></div>
+    <div id="say" aria-live="polite"><div id="clock" hidden></div><p id="msg"></p></div>
+    <div><div id="keys"></div><div id="fact" hidden><h2></h2><p></p><div><button class="go" id="b-next"></button></div></div></div>
+  </section>
+  <footer id="teams"></footer>
+</main>
+
+<style>
+#intro{z-index:5;place-content:center;justify-items:center;text-align:center;gap:1.6rem;padding:2rem}
+#intro h2{font-size:min(8rem,14vw);font-weight:900;letter-spacing:-.03em}#intro p{font-size:1.9rem;font-weight:600}
+#intro>*{animation:up .7s .55s var(--ease) backwards;position:relative}#intro .go{font-size:1.4rem}
+.bars{position:absolute!important;inset:0;display:grid;grid-template-columns:repeat(5,1fr);animation:none!important}
+.bars i{background:var(--c);animation:bar .7s calc(var(--i)*70ms) cubic-bezier(.7,0,.2,1) backwards}
+@keyframes bar{from{transform:translateY(101%)}}
+#final{place-content:end center;justify-items:center;gap:2vh;padding:2vh 2rem 0;text-align:center}
+#final h2{font-size:min(5rem,10vw);font-weight:900}
+#podium{display:flex;align-items:end;justify-content:center;gap:1rem;height:58vh;width:min(92vw,76rem)}
+.step{flex:1;height:calc(var(--h)*1%);border-radius:2rem 2rem 0 0;padding:1.4rem .6rem;background:var(--deep);animation:grow 1s calc(var(--d)*.45s) var(--ease) backwards;display:grid;align-content:start;gap:.6rem;overflow:hidden}
+.step:nth-child(n){--x:0}.step.p1{background:var(--red)}.step.p2{background:var(--paper);color:var(--ink)}.step.p3{background:var(--sky);color:var(--ink)}
+.step b{font:900 min(var(--f),6vw)/1 Unbounded}.step span{font-size:1.35rem;font-weight:700;overflow-wrap:anywhere}
+@keyframes grow{from{transform:translateY(105%)}}
+dialog{border:0;border-radius:2.4rem;background:var(--paper);color:var(--ink);padding:2.4rem 2.8rem;width:min(92vw,46rem);max-height:90vh;overflow:auto}
+dialog[open]{animation:zoom .5s var(--ease)}@keyframes zoom{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+dialog::backdrop{background:#0c1650c9}
+dialog h2{font-size:2.6rem;margin-bottom:1rem}dialog p,dialog li{font-size:1.35rem}dialog ul{padding-left:1.2em;margin:0;display:grid;gap:.5rem}dialog .row{margin-top:1.6rem}
+dialog :focus-visible{outline-color:var(--blue)}
+dialog button:not(.go):not(.light){background:var(--blue)}
+#d-word input{font:800 1.8rem Unbounded;text-transform:uppercase}
+#chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.4rem}
+#chests button{height:11rem;border-radius:1.6rem;font:800 1.5rem/1.15 Unbounded;padding:.4rem;opacity:1;transition:transform .6s var(--ease),background .2s .15s}
+#chests button.flip{transform:rotateY(360deg)}#chests button.flip.mine{background:var(--red)!important}#chests button.flip:not(.mine){background:#0c165018!important;color:var(--ink)}
+.x{position:sticky;top:0;float:right;margin-left:1rem;z-index:2;box-shadow:0 .3rem 1.2rem #0c165040}#d-list{width:min(94vw,70rem)}#d-list p{font-size:1.05rem}
+.qs{display:grid;gap:.5rem;margin-top:1.2rem}
+.qs label{display:grid;grid-template-columns:auto 2.4em minmax(0,1fr);gap:.2rem .8rem;align-items:start;background:#0c16500f;border-radius:1rem;padding:.8rem 1rem;cursor:pointer}
+.qs input{width:22px;height:22px;accent-color:var(--blue)}.qs em{font-style:normal;font-weight:800;grid-column:3;color:var(--red)}
+#d-list form{display:grid;gap:.6rem;margin-top:1.4rem}#d-list form h3{font-size:1.2rem}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}#start,#game,#final{z-index:1}
+.sec.hit{animation:hit .4s 4 alternate}@keyframes hit{to{fill:#fff}}
+#pop{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;font:900 min(15rem,24vw)/1 Unbounded}
+#pop.veil{background:#0c1650d9;animation:veil .25s}@keyframes veil{from{opacity:0}}#pop small{display:block;font-size:min(3rem,5vw);margin-bottom:1.2em;text-shadow:none}#pop span{text-align:center;white-space:nowrap;animation:boom 1.25s var(--ease) both}@keyframes boom{0%{transform:scale(.2) rotate(-12deg);opacity:0}35%,75%{transform:none;opacity:1}100%{transform:scale(1.5);opacity:0}}
+@media(max-width:600px){dialog{padding:24px 20px;border-radius:26px}dialog h2{font-size:28px}#chests button{height:110px;font-size:14px}}
+</style>
+<main id="intro" class="view"><div class="bars"></div><p id="i-round"></p><h2 class="long" id="i-cat"></h2><p id="i-team"></p><button class="go" id="b-intro">Поїхали</button></main>
+<main id="final" class="view"><h2 class="long" id="f-title"></h2><div class="row"><button class="light" id="b-again">Нова гра</button></div><div id="podium"></div></main>
+
+<dialog id="d-info"><h2></h2><p></p><div class="row"><button class="go" data-close>Далі</button></div></dialog>
+<dialog id="d-chest"><h2>Скринька</h2><p>Команда обирає одну з трьох скриньок.</p><div id="chests"></div><div class="row"><button class="go" data-close hidden>Далі</button></div></dialog>
+<dialog id="d-word"><form><h2 id="w-team"></h2><p>Введіть слово, яке назвала команда. Якщо воно неправильне, хід перейде далі.</p><div class="row"><input type="text" id="w-in" autocomplete="off" aria-label="Слово"></div><div class="row"><button class="go">Перевірити</button><button type="button" class="light" data-close>Повернутися</button></div></form></dialog>
+<dialog id="d-team"><h2></h2><p>Змінити рахунок вручну</p><div class="row" id="adj"></div><div class="row"><button id="b-give">Передати хід цій команді</button><button class="light" data-close>Закрити</button></div></dialog>
+<dialog id="d-menu"><h2>Меню</h2><div class="row"><button data-close class="go">Повернутися до гри</button><button id="m-rules">Правила</button><button id="m-exit">На початок</button></div></dialog>
+<dialog id="d-rules"><h2>Правила</h2><ul>
+<li>Команда крутить барабан і називає літеру. Очки з барабана множаться на кількість таких літер.</li>
+<li>Вгадали – крутите ще раз. Не вгадали або не встигли – хід переходить.</li>
+<li>Слово можна назвати у свій хід: +300 і ще по 100 за кожну закриту літеру.</li>
+<li><b>Манна</b> – відкрийте будь-яку клітинку.</li>
+<li><b>×2</b> – вгадана літера подвоює очки раунду, щонайменше +300.</li>
+<li><b>Скринька</b> – виберіть одну з трьох: очки або солодкий приз.</li>
+<li><b>Кит</b> – пропускаєте хід, як Йона.</li>
+<li><b>Потоп</b> – змиває очки, зароблені в цьому раунді.</li>
+<li>В останньому раунді всі очки подвоюються.</li></ul><div class="row"><button class="go" data-close>Зрозуміло</button></div></dialog>
+<dialog id="d-list"><button class="go x" data-close>Закрити</button><h2>Питання й відповіді</h2><p>Відкрийте цю сторінку на телефоні ведучого, щоб не показувати відповіді на проєкторі. Номер картки під час гри видно вгорі. У гру потрапляють лише позначені питання.</p>
+<div class="row"><button id="l-show">Показати відповіді</button><button id="l-all">Позначити всі</button><button id="l-none">Зняти всі</button></div><div class="qs" id="qs"></div>
+<form id="l-form"><h3>Додати своє питання</h3><input type="text" id="n-a" placeholder="Відповідь, до 16 літер у слові" aria-label="Відповідь"><input type="text" id="n-q" placeholder="Завдання" aria-label="Завдання"><input type="text" id="n-f" placeholder="Цікавий факт після відгадки" aria-label="Факт"><div><button>Додати</button> <span id="n-msg"></span></div></form></dialog>
+<style>
+#d-net{width:min(94vw,82rem)}#n-body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.6rem 3rem;align-items:center}
+#n-qr svg,#n-hqr svg{display:block;width:min(56vh,38vw);border-radius:1.6rem}#n-code{font:900 min(7rem,13vw)/1.1 Unbounded;letter-spacing:.04em;color:var(--red)}#n-url{font-weight:700;overflow-wrap:anywhere}
+#n-teams{list-style:none;padding:0;margin:1rem 0 0;grid-template-columns:repeat(2,minmax(0,1fr))}#n-teams li{background:#0c165012;border-radius:1rem;padding:.6rem 1rem;font-size:1.15rem;transition:background .4s}#n-teams li span{display:block;font-size:1rem}#n-teams li.in{background:var(--sky)}
+#d-net .h{display:none}#d-net.host .p{display:none}#d-net.host .h{display:block}
+@media(max-aspect-ratio:1/1){#n-body{grid-template-columns:minmax(0,1fr)}#n-qr svg,#n-hqr svg{width:min(70vw,100%)}}
+</style>
+<dialog id="d-net"><p id="n-wait">Відкриваємо кімнату…</p><div id="n-err" hidden><h2>Немає зв'язку</h2><p>Гра працює і без телефонів: ведучий натискає все на ноутбуці.</p><div class="row"><button class="go" id="n-retry">Спробувати ще раз</button><button class="light" data-close>Грати без телефонів</button></div></div>
+<div id="n-body" hidden><div class="p" id="n-qr"></div><div class="p"><h2>Підключайтеся</h2><p>Наведіть камеру на код або відкрийте <span id="n-url"></span> і введіть:</p><div id="n-code"></div><ul id="n-teams"></ul><div class="row"><button class="go" data-close>Готово</button><button id="n-host">Пульт ведучого</button></div></div>
+<div class="h" id="n-hqr"></div><div class="h"><h2>Пульт ведучого</h2><p>Скануйте лише своїм телефоном: на ньому буде видно відповідь. Зробіть це до того, як увімкнете проєктор.</p><div class="row"><button class="go" id="n-back">Готово</button></div></div></div></dialog>
+<div id="pop"></div><canvas id="fx"></canvas>
+
+<script src="questions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
