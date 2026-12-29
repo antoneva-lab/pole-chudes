@@ -229,8 +229,8 @@ function chest() {
   box.innerHTML = [1, 2, 3].map(n => `<button type="button">${n}</button>`).join('');
   M.pick = i => {
     if (M.mine != null || !(i in M.pr)) return; const pr = M.pr; M.mine = i; box.children[i].classList.add('mine');
-    [...box.children].forEach((o, j) => setTimeout(() => { o.classList.add('flip'); setTimeout(() => o.textContent = pr[j] ? '+' + pr[j] * mult() : 'Солодкий приз', 200) }, j === i ? 0 : 900));
-    S.teams[team].s += pr[i] * mult(); sfx.win(); confetti(70); setTimeout(() => { x.hidden = false; x.focus() }, 1300); render(); save();
+    [...box.children].forEach((o, j) => setTimeout(() => { o.classList.add('flip'); setTimeout(() => o.textContent = pr[j] ? '+' + pr[j] * mult() : 'Відкрити літеру', 200) }, j === i ? 0 : 900));
+    S.teams[team].s += pr[i] * mult(); if (!pr[i]) S.phase = 'pick'; sfx.win(); confetti(70); setTimeout(() => { x.hidden = false; x.focus() }, 1300); render(); save();
   };
   [...box.children].forEach((b, i) => b.onclick = () => M.pick(i));
   d.showModal(); emit();

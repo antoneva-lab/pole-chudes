@@ -65,11 +65,11 @@ function draw() {
 }
 function mineHtml(s) {
   if (s.m?.k === 'info') return `<div class="mine"><h2>${esc(s.m.h)}</h2><p>${esc(s.m.p)}</p><button class="go big" data-a="ok">Далі</button></div>`;
-  if (s.m?.k === 'chest') return s.m.mine == null ? `<div class="mine"><h2>Скринька</h2><p>Оберіть одну з трьох.</p><div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div></div>` : `<div class="mine"><h2>${s.m.got ? '+' + +s.m.got : 'Солодкий приз!'}</h2><button class="go big" data-a="ok">Далі</button></div>`;
+  if (s.m?.k === 'chest') return s.m.mine == null ? `<div class="mine"><h2>Скринька</h2><p>Оберіть одну з трьох.</p><div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div></div>` : `<div class="mine"><h2>${s.m.got ? '+' + +s.m.got : 'Відкрийте літеру!'}</h2><button class="go big" data-a="ok">Далі</button></div>`;
   if (wording) return `<form class="mine" id="f-word"><h2>Яке слово?</h2><p>Якщо помилитеся, хід перейде далі.</p><input id="word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Слово"><button class="go big">Відповісти</button><button type="button" class="big" data-a="back">Повернутися</button></form>`;
   const w = `<button class="big" data-a="wording">Знаємо слово</button>`;
   if (s.phase === 'spin') return `<div class="mine"><button class="go spin" data-a="spin">Крутити</button>${w}</div>`;
-  if (s.phase === 'pick') return `<div class="mine"><p class="say">Манна! Натисніть на будь-яку червону клітинку у слові.</p></div>`;
+  if (s.phase === 'pick') return `<div class="mine"><p class="say">Натисніть на будь-яку червону клітинку у слові.</p></div>`;
   return `<div class="mine"><div class="say">${clockHtml(s)}<span>${s.val === '×2' ? 'Літера подвоїть очки раунду' : 'Літера за ' + s.val * (s.x2 ? 2 : 1)}</span></div>${keysHtml(s, true)}<button class="go big" data-a="letter" ${sel ? '' : 'disabled'}>${sel ? 'Відкрити літеру ' + sel : 'Оберіть літеру'}</button>${w}</div>`;
 }
 function drawHost() {
