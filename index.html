@@ -45,12 +45,12 @@ button.go{background:var(--red);color:#fff}button.light{background:var(--paper);
 @keyframes beat{50%{box-shadow:0 0 0 calc(var(--w)*.03) var(--paper),0 calc(var(--w)*.02) calc(var(--w)*.05) #0006}}
 
 #start{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;overflow:hidden auto;overflow-x:clip}
-#start>.txt{padding:1.5rem 0 1.5rem 4rem;display:grid;gap:1.4rem;z-index:2}
+#start>.txt{padding:1.5rem 0 1.5rem 4rem;display:grid;gap:1.2rem;z-index:2}
 #start h1{font-size:6.1rem;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-.035em}
 #start .big{--w:min(58vw,118vh);position:absolute;left:62vw;top:50%;margin-top:calc(var(--w)/-2);animation:turnin 1.2s var(--ease)}
 @keyframes turnin{from{transform:translateX(60%) rotate(90deg)}}
 .lead{font-size:1.45rem;max-width:30em}
-.set{background:var(--paper);color:var(--ink);border-radius:2rem;padding:1.5rem 1.8rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.6rem;max-width:44rem}#names{grid-column:1/-1}
+.set{background:var(--paper);color:var(--ink);border-radius:2rem;padding:1.5rem 1.8rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.6rem;max-width:44rem}#names,.wide{grid-column:1/-1}.opt.wide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .opt{display:grid;gap:.4rem;align-content:start}
 .seg{display:flex;flex-wrap:wrap;gap:.35rem}.seg button{background:#0c165014;color:var(--ink);padding:.35em .95em}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 #names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
@@ -80,6 +80,7 @@ input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;paddi
       <div id="names"></div>
       <div class="opt"><b>Час на літеру</b><div class="seg" id="o-time"></div></div>
       <div class="opt"><b>Команда, що вгадала літеру</b><div class="seg" id="o-turns"></div></div>
+      <div class="opt wide"><b>Перехоплення слова після помилки</b><div class="seg" id="o-steal"></div></div>
     </div>
     <div class="row">
       <button class="go" id="b-play">Почати гру</button>
@@ -132,6 +133,7 @@ input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;paddi
 .team{display:flex;align-items:center;justify-content:space-between;gap:.8rem;text-align:left;border-radius:1.5rem;padding:.8rem 1.4rem;background:var(--deep);transition:transform .45s var(--ease),background .3s,color .3s}
 .team span{font-size:1.25rem;line-height:1.2}.team i{font-style:normal;display:block;overflow-wrap:anywhere}#teams.many .team{flex-direction:column;align-items:flex-start;justify-content:center;gap:.15rem;padding:.6rem 1rem}#teams.many span{font-size:1.05rem}#teams.many b{font-size:1.5rem;line-height:1.1}.team small{display:block;font-size:.95rem;font-weight:600;opacity:.8;overflow:hidden;text-overflow:ellipsis}.team small:empty{display:none}.team b{font:800 1.9rem Unbounded}
 .team{position:relative}.team em{position:absolute;right:1.2rem;top:-1rem;padding:.15em .6em;border-radius:9em;background:var(--red);color:#fff;font:800 1.5rem Unbounded;animation:fly 1.7s var(--ease) both;pointer-events:none}.team.minus em{background:var(--wine)}@keyframes fly{0%{transform:translateY(2rem) scale(.4);opacity:0}25%,70%{transform:translateY(-1.2rem);opacity:1}100%{transform:translateY(-3.4rem);opacity:0}}
+.team.can{animation:can .7s infinite alternate}@keyframes can{to{background:var(--red)}}
 #b-net.off{background:var(--wine)}
 .team.act,.team.act:hover:not(:disabled){background:var(--paper);color:var(--ink);transform:translateY(-.5rem) scale(1.02)}.team.act b{color:var(--red)}
 .team.plus b{animation:pop .5s var(--ease)}@keyframes pop{50%{transform:scale(1.45)}}
@@ -202,6 +204,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <li>Команда крутить барабан і називає літеру. Очки з барабана множаться на кількість таких літер.</li>
 <li>Вгадали – крутите ще раз. Не вгадали або не встигли – хід переходить.</li>
 <li>Слово можна назвати у свій хід: +300 і ще по 100 за кожну закриту літеру.</li>
+<li><b>Перехоплення</b> – якщо команда помилилася, інші мають 10 секунд. Хто перший натисне чи підніме руку, називає слово. На раунд кожна команда має одне перехоплення.</li>
 <li><b>Манна</b> – відкрийте будь-яку клітинку.</li>
 <li><b>×2</b> – вгадана літера подвоює очки раунду, щонайменше +300.</li>
 <li><b>Скринька</b> – виберіть одну з трьох: очки або право відкрити літеру.</li>
@@ -223,7 +226,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <div class="h" id="n-hqr"></div><div class="h"><h2>Пульт ведучого</h2><p>Скануйте лише своїм телефоном: на ньому буде видно відповідь. Зробіть це до того, як увімкнете проєктор.</p><div class="row"><button class="go" id="n-back">Готово</button></div></div></div></dialog>
 <div id="pop"></div><canvas id="fx"></canvas>
 
-<script src="questions.js"></script>
-<script src="game.js"></script>
+<script src="questions.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

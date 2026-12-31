@@ -34,7 +34,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 .t.o{background:var(--paper)}.t.n{animation:flip .6s var(--ease)}.t.s{background:none;color:var(--paper);width:calc(var(--t)*.4)}.pick .t:not(.o):not(.s){background:var(--red)}
 @keyframes flip{from{transform:rotateX(90deg)}}
 .say{font-size:19px;font-weight:700;display:flex;gap:12px;align-items:center}
-.clock{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:800 17px Unbounded;background:var(--deep)}.clock.low{background:var(--red)}
+.clock{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:800 17px Unbounded;background:var(--deep)}.clock{color:#fff}.mine input{background:#fff;box-shadow:inset 0 0 0 2px var(--blue)}.clock.low{background:var(--red)}
 .mine{background:var(--paper);color:var(--ink);border-radius:26px;padding:20px;display:grid;gap:16px}.mine.new{animation:up .45s var(--ease)}@keyframes up{from{transform:translateY(24px);opacity:0}}
 .mine .say{font-size:21px}
 .spin{width:min(62vw,240px);height:min(62vw,240px);border-radius:50%;justify-self:center;font:900 24px Unbounded;box-shadow:0 0 0 10px #fff,0 0 0 18px var(--red),0 18px 40px #0c165055;margin:24px 0 26px;animation:beat 1.2s infinite ease-in-out}@keyframes beat{50%{box-shadow:0 0 0 10px #fff,0 0 0 27px #f3222f66,0 18px 40px #0c165055}}
@@ -52,6 +52,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 <div id="net" hidden>Відновлюємо зв'язок…</div>
 <main id="app"></main>
 <script src="lib/supabase.js"></script>
-<script src="go.js"></script>
+<script src="go.js?v=3"></script>
 </body>
 </html>

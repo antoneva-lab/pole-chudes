@@ -110,15 +110,16 @@ $('#l-form').onsubmit = e => {
 };
 
 /* ---------- налаштування ---------- */
-let cfg = { teams: 4, rounds: 5, time: 30, turns: 0, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
+let cfg = { teams: 4, rounds: 5, time: 30, turns: 0, steal: 1, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
 if (![0, 30, 60].includes(cfg.time)) cfg.time = 30;
 function seg(id, key, opts) {
+  if (!$(id)) return;
   $(id).innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${cfg[key] === v}">${t}</button>`).join('');
   $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; cfg[key] = +v; store.set('cfg', cfg); drawSetup(); emit(); lobby() };
 }
 function drawSetup() {
   seg('#o-teams', 'teams', [2, 3, 4, 5, 6].map(n => [n, n])); seg('#o-rounds', 'rounds', [3, 5, 7, 10].map(n => [n, n])); seg('#o-time', 'time', [[0, 'Без таймера'], [30, '30 с'], [60, '60 с']]);
-  seg('#o-turns', 'turns', [[0, 'Грає далі'], [1, 'Передає хід']]);
+  seg('#o-turns', 'turns', [[0, 'Грає далі'], [1, 'Передає хід']]); seg('#o-steal', 'steal', [[1, 'Увімкнено'], [0, 'Вимкнено']]);
   $('#names').innerHTML = cfg.names.slice(0, cfg.teams).map((n, i) => `<input type="text" id="name${i}" maxlength="16" value="${esc(n)}" aria-label="Назва команди ${i + 1}">`).join('');
   const s = store.get('game'); $('#b-resume').hidden = !(s && s.phase !== 'final');
 }
@@ -161,7 +162,7 @@ function buildBoard() {
 }
 function prompt() {
   const t = `<b>${esc(T().n)}</b>`;
-  return { spin: `${t}, крутіть барабан`, letter: S.val === '×2' ? `${t}, літера подвоїть очки раунду` : `${t}, назвіть літеру за ${S.val * mult()}`, pick: `${t}, оберіть закриту клітинку` }[S.phase] || '';
+  return { steal: '<b>Перехоплення!</b> Хто перший знає слово?', stealing: `<b>${esc(S.teams[S.thief]?.n)}</b>, яке слово?`, spin: `${t}, крутіть барабан`, letter: S.val === '×2' ? `${t}, літера подвоїть очки раунду` : `${t}, назвіть літеру за ${S.val * mult()}`, pick: `${t}, оберіть закриту клітинку` }[S.phase] || '';
 }
 function say(h) { const m = $('#msg'); if (m.dataset.h === h) return; m.dataset.h = h; m.innerHTML = h; if (!calm) m.animate([{ transform: 'translateX(-1.5rem)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }) }
 function render(hot = '', note = '') {
@@ -179,13 +180,13 @@ function render(hot = '', note = '') {
   $('#keys').innerHTML = [...ABC].map(c => { const u = S.used.includes(c); return `<button data-c="${c}" class="${u ? (L.includes(c) ? 'yes' : 'no') : ''}" ${u || S.phase !== 'letter' ? 'disabled' : ''}>${c}</button>` }).join('');
   $('#wheel').classList.toggle('ready', S.phase === 'spin' && !spinning);
   $('#hub').disabled = S.phase !== 'spin' || spinning;
-  $('#b-word').disabled = !['spin', 'letter'].includes(S.phase) || spinning; $('#b-pass').disabled = done || spinning;
+  $('#b-word').disabled = !['spin', 'letter', 'stealing'].includes(S.phase) || spinning; $('#b-pass').textContent = S.phase === 'steal' ? 'Без перехоплення' : 'Передати хід'; $('#b-pass').disabled = done || spinning;
   $('#b-undo').disabled = !hist.length || spinning; $('#b-open').disabled = done || spinning;
   say(spinning === 'word' ? 'Перевіряємо слово…' : spinning ? 'Барабан крутиться…' : note || prompt());
   if (done) { $('#fact h2').textContent = S.win == null ? 'Слово відкрито' : `${S.teams[S.win].n}: слово відгадано`; $('#fact p').textContent = q.f || ''; $('#b-next').textContent = mult() > 1 ? 'Підсумки гри' : 'Наступний раунд' }
   const box = $('#teams'); box.style.setProperty('--c', S.teams.length); box.classList.toggle('many', S.teams.length > 4);
   if (box.children.length !== S.teams.length) box.innerHTML = S.teams.map((_, i) => `<button class="team" data-t="${i}"><span><i></i><small></small></span><b>0</b></button>`).join('');
-  S.teams.forEach((t, i) => { const e = box.children[i]; e.classList.toggle('act', i === S.turn && !done || done && i === S.win); const c = captain(i); e.querySelector('i').textContent = t.n; e.querySelector('small').textContent = c ? 'Капітан: ' + c.name : ''; count(e, t.s) });
+  S.teams.forEach((t, i) => { const e = box.children[i]; e.classList.toggle('act', done ? i === S.win : S.phase === 'steal' ? false : i === actor()); e.classList.toggle('can', canSteal(i)); const c = captain(i); e.querySelector('i').textContent = t.n; e.querySelector('small').textContent = c ? 'Капітан: ' + c.name : ''; count(e, t.s) });
   clock(); emit();
 }
 function count(e, to) {
@@ -195,18 +196,33 @@ function count(e, to) {
   const t0 = performance.now(); const f = n => { if (e.to !== to) return; const t = Math.min(1, (n - t0) / 700); b.textContent = Math.round(from + (to - from) * t); t < 1 ? requestAnimationFrame(f) : e.to = undefined }; requestAnimationFrame(f);
 }
 let clockKey = '';
+const limit = () => S.phase === 'letter' ? cfg.time : S.phase === 'steal' ? 10 : S.phase === 'stealing' ? 30 : 0;
 function clock() {
-  const on = S.phase === 'letter' && cfg.time > 0, key = on ? [S.r, S.turn, S.used.length, S.val].join() : ''; if (key === clockKey && on) return;
+  const dur = limit(), on = dur > 0, key = on ? [S.r, S.phase, S.turn, S.used.length, S.val].join() : ''; if (key === clockKey && on) return;
   clockKey = key; clearInterval(tm); const c = $('#clock'); c.hidden = !on; if (!on) return;
-  left = cfg.time; const d = () => { c.textContent = left; c.style.setProperty('--p', left / cfg.time * 100); c.classList.toggle('low', left <= 5) }; d();
+  left = dur; const d = () => { c.textContent = left; c.style.setProperty('--p', left / dur * 100); c.classList.toggle('low', left <= 5) }; d();
   tm = setInterval(() => {
     if ($('dialog[open]') || !$('#game').classList.contains('on')) return; left--; d(); if (left <= 5 && left > 0) tone(880, 0, .08, 'square', .1);
-    if (left <= 0) { clearInterval(tm); keep(); sfx.bad(); nextTurn(); render('', `Час вийшов. <b>${esc(T().n)}</b>, крутіть барабан`); save() }
+    if (left <= 0) { clearInterval(tm); keep(); if (S.phase === 'steal') return endSteal('Ніхто не перехопив.'); sfx.bad(); if (S.phase === 'stealing') return endSteal('Час вийшов.'); miss('Час вийшов.') }
   }, 1000);
 }
 function info(h, p) {
   return new Promise(r => { const d = $('#d-info'); d.querySelector('h2').textContent = h; d.querySelector('p').textContent = p; M = { k: 'info', h, p }; d.onclose = () => { M = null; emit(); r() }; d.showModal(); emit() })
 }
+/* Перехоплення: після помилки 10 секунд будь-яка інша команда може назвати слово. Одна спроба на раунд. */
+const actor = () => S.phase === 'stealing' ? S.thief : S.turn;
+const free = i => i !== S.turn && !(S.stole || []).includes(i);
+const canSteal = i => S.phase === 'steal' && !spinning && free(i);
+function miss(note, always) {
+  if (cfg.steal && (always || S.open.length) && S.teams.some((_, i) => free(i))) { S.phase = 'steal'; S.val = null; clockKey = ''; pop('Перехоплення!'); sfx.swoosh(); render('', `${note} <b>Хто перехопить слово?</b>`) }
+  else { nextTurn(); render('', `${note} <b>${esc(T().n)}</b>, крутіть барабан`) }
+  save();
+}
+function buzz(i) {
+  if (!S.teams[i] || !canSteal(i) || $('dialog[open]')) return false;
+  keep(); (S.stole ||= []).push(i); S.thief = i; S.phase = 'stealing'; clockKey = ''; sfx.good(); render(); save(); return true;
+}
+function endSteal(note = '') { nextTurn(); clockKey = ''; render('', `${note} <b>${esc(T().n)}</b>, крутіть барабан`.trim()); save() }
 function nextTurn() { S.turn = (S.turn + 1) % S.teams.length; S.phase = 'spin'; S.val = null }
 
 async function spin() {
@@ -243,7 +259,7 @@ function letter(c) {
     const n = open(c), t = T(); t.s += S.val === '×2' ? Math.max(300 * mult(), t.s - t.b) : S.val * n * mult();
     S.phase = 'spin'; S.val = null; if (!closed()) return finish(S.turn, c); if (cfg.turns) nextTurn();
     render(c, `${n > 1 ? `Є ${n} ${plural(n, 'літера', 'літери', 'літер')} ${c}` : `Літера ${c} є`}! <b>${esc(T().n)}</b>, крутіть ${cfg.turns ? 'барабан' : 'ще раз'}`);
-  } else { S.used.push(c); sfx.bad(); nextTurn(); shake(); render('', `Літери ${c} немає. <b>${esc(T().n)}</b>, крутіть барабан`) }
+  } else { S.used.push(c); sfx.bad(); shake(); return miss(`Літери ${c} немає.`) }
   save();
 }
 function pick(i) {
@@ -257,21 +273,21 @@ function finish(win) {
   if (win != null) { sfx.win(); confetti(220) } else sfx.open(3);
 }
 async function guess(raw) {
-  const v = norm(raw); if (!v || !['spin', 'letter'].includes(S.phase) || spinning || $('dialog[open]')) return;
-  keep(); clearInterval(tm); spinning = 'word'; render(); sfx.roll(); pop(raw.trim().toUpperCase().slice(0, 34), calm ? 900 : 1900, T().n);
+  const v = norm(raw); if (!v || !['spin', 'letter', 'stealing'].includes(S.phase) || spinning || $('dialog[open]')) return;
+  const thief = S.phase === 'stealing'; keep(); clearInterval(tm); spinning = 'word'; render(); sfx.roll(); pop(raw.trim().toUpperCase().slice(0, 34), calm ? 900 : 1900, S.teams[actor()].n);
   await new Promise(r => setTimeout(r, calm ? 900 : 1900)); spinning = false; clockKey = '';
-  if (v === norm(word())) award(); else { sfx.bad(); shake(); nextTurn(); render('', `Ні, інше слово. <b>${esc(T().n)}</b>, крутіть барабан`); save() }
+  if (v === norm(word())) award(); else { sfx.bad(); shake(); thief ? endSteal('Ні, інше слово.') : miss('Ні, інше слово.', true) }
 }
-function award() { T().s += (300 + 100 * closed()) * mult(); finish(S.turn) }
+function award() { const w = actor(); S.teams[w].s += (300 + 100 * closed()) * mult(); finish(w) }
 $('#d-word form').onsubmit = e => { e.preventDefault(); const v = $('#w-in').value; if (!norm(v)) return; $('#d-word').close(); guess(v) };
-$('#b-word').onclick = () => { $('#w-in').value = ''; $('#w-team').textContent = `${T().n}, яке слово?`; $('#d-word').showModal(); $('#w-in').focus() };
+$('#b-word').onclick = () => { $('#w-in').value = ''; $('#w-team').textContent = `${S.teams[actor()].n}, яке слово?`; $('#d-word').showModal(); $('#w-in').focus() };
 const live = () => S && !['done', 'intro', 'final'].includes(S.phase) && !spinning;
-const pass = () => { if (!live()) return; keep(); nextTurn(); render(); save() };
+const pass = () => { if (!live()) return; keep(); if (S.phase === 'steal' || S.phase === 'stealing') return endSteal(); nextTurn(); render(); save() };
 const reveal = () => { if (!live()) return; keep(); finish(null) };
 function undo() { if (!hist.length || spinning) return; S = JSON.parse(hist.pop()); clockKey = ''; if (S.phase === 'intro') S.phase = 'spin'; render(); save() }
 function next() {
   if (S.phase !== 'done') return; hist = []; if (S.r === S.qs.length - 1) return final();
-  S.r++; S.turn = S.r % S.teams.length; S.open = []; S.used = []; S.val = null; S.win = null; S.teams.forEach(t => t.b = t.s); intro();
+  S.r++; S.turn = S.r % S.teams.length; S.open = []; S.used = []; S.stole = []; S.val = null; S.win = null; S.teams.forEach(t => t.b = t.s); intro();
 }
 $('#b-pass').onclick = pass; $('#b-open').onclick = reveal; $('#b-undo').onclick = undo; $('#b-next').onclick = next;
 function final() {
@@ -299,7 +315,7 @@ function pub(host) {
   const o = { seq, phase: S ? S.phase : 'lobby', busy: spinning, teams: names.map((t, i) => ({ n: t.n, s: t.s, cap: captain(i)?.id || null, cn: captain(i)?.name || '', c: Object.values(players).filter(p => p.team === i).length })) };
   if (!S) return o;
   const q = S.qs[S.r], L = norm(word());
-  Object.assign(o, { turn: S.turn, r: S.r + 1, of: S.qs.length, x2: mult() > 1, cat: q.c, val: S.val, win: S.win ?? null, left: S.phase === 'letter' && cfg.time ? left : null, note: $('#msg').textContent,
+  Object.assign(o, { turn: actor(), r: S.r + 1, of: S.qs.length, x2: mult() > 1, cat: q.c, val: S.val, win: S.win ?? null, left: limit() ? left : null, can: S.teams.map((_, i) => i).filter(i => S.phase === 'steal' ? canSteal(i) : cfg.steal && free(i)), note: $('#msg').textContent,
     m: M && { k: M.k, h: M.h, p: M.p, mine: M.mine ?? null, got: M.mine == null ? null : M.pr[M.mine] * mult() } });
   if (S.phase !== 'intro') Object.assign(o, { q: q.q, used: S.used.map(c => [c, L.includes(c)]), board: word().split(' ').map(w => [...w].map(c => ABC.includes(c) ? (S.open.includes(c) ? c : 0) : '=' + c)) });
   if (S.phase === 'done') o.f = q.f || '';
@@ -321,7 +337,9 @@ function onPlayer(m) {
   }
   const p = players[m.id]; if (!p) return; p.at = Date.now();
   if (m.k === 'cap') { caps[p.team] = m.id; savePlayers(); return repaint() }
-  if (m.k === 'act' && S && p.team === S.turn && captain(S.turn)?.id === m.id) { act(m.a, m.v); emit() }
+  if (m.k !== 'act' || !S || captain(p.team)?.id !== m.id) return;
+  if (m.a === 'buzz') buzz(p.team); else if (S.phase !== 'steal' && p.team === actor()) act(m.a, m.v);
+  emit();
 }
 function act(a, v) {
   if (a === 'spin') spin(); else if (a === 'letter' && typeof v === 'string' && v.length === 1 && ABC.includes(v)) letter(v);
@@ -333,7 +351,7 @@ function onHost(m) {
   if (m.k === 'act') {
     if (m.a === 'start') { if (!S) { $('#d-net').close(); newGame() } }
     else if (S) {
-      const f = { begin, pass, open: reveal, undo, next, award: () => { if (['spin', 'letter'].includes(S.phase) && !spinning) { keep(); award() } } }[m.a];
+      const f = { begin, pass, open: reveal, undo, next, buzz: () => buzz(m.v | 0), award: () => { if (['spin', 'letter', 'stealing'].includes(S.phase) && !spinning) { keep(); award() } } }[m.a];
       if (!f) act(m.a, m.v); else if (!$('dialog[open]')) f();
     }
   }
@@ -389,7 +407,7 @@ $('#b-full').hidden = !document.fullscreenEnabled;
 $('#b-full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen() } catch {} };
 document.addEventListener('fullscreenchange', () => $('#b-full').textContent = document.fullscreenElement ? 'Звичайний екран' : 'На весь екран');
 let who = 0;
-$('#teams').onclick = e => { const b = e.target.closest('.team'); if (!b || spinning) return; who = +b.dataset.t; $('#d-team h2').textContent = S.teams[who].n; $('#b-give').disabled = S.phase === 'done'; $('#d-team').showModal() };
+$('#teams').onclick = e => { const b = e.target.closest('.team'); if (!b || spinning) return; who = +b.dataset.t; if (canSteal(who)) { if (buzz(who)) $('#b-word').onclick(); return } $('#d-team h2').textContent = S.teams[who].n; $('#b-give').disabled = S.phase === 'done'; $('#d-team').showModal() };
 $('#adj').innerHTML = [-500, -100, 100, 500].map(v => `<button data-v="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('');
 $('#adj').onclick = e => { const v = +e.target.dataset.v; if (!v) return; keep(); const t = S.teams[who]; t.s = Math.max(0, t.s + v); t.b = Math.min(t.b, t.s); render(); save() };
 $('#b-give').onclick = () => { keep(); S.turn = who; S.phase = 'spin'; S.val = null; $('#d-team').close(); render(); save() };

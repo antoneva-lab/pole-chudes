@@ -29,7 +29,7 @@ async function wake() { try { await navigator.wakeLock?.request('screen') } catc
 const saveMe = () => store.set('me', JSON.stringify(me));
 
 /* ---------- екрани ---------- */
-function set(html, mid, key = html) { if (key === shownKey) return false; shownKey = key; app.className = mid ? 'mid' : ''; app.innerHTML = html; const g = st ? [st.phase, st.turn, st.r, st.m?.k, st.busy, wording].join() : ''; if (g !== stage) { stage = g; $('.mine')?.classList.add('new') } if (st?.board) seen = st.r + ':' + st.board.flat().map(c => c ? 1 : 0).join(''); return true }
+function set(html, mid, key = html) { if (key === shownKey) return false; shownKey = key; const w = $('#word'), keepW = w && [w.value, document.activeElement === w]; app.className = mid ? 'mid' : ''; app.innerHTML = html; if (keepW && $('#word')) { $('#word').value = keepW[0]; if (keepW[1]) $('#word').focus() } const g = st ? [st.phase, st.turn, st.r, st.m?.k, st.busy, wording].join() : ''; if (g !== stage) { stage = g; $('.mine')?.classList.add('new') } if (st?.board) seen = st.r + ':' + st.board.flat().map(c => c ? 1 : 0).join(''); return true }
 const boardHtml = s => { const was = seen.split(':'), old = was[0] === String(s.r) ? was[1] : ''; let j = -1; const n = Math.max(7, ...s.board.map(w => w.length)); let i = 0; return `<div class="board ${s.phase === 'pick' ? 'pick' : ''}" style="--n:${n}">${s.board.map(w => `<div class="w">${w.map(c => (j++, 0) || typeof c === 'string' && c[0] === '=' ? `<span class="t s">${esc(c.slice(1))}</span>` : `<${s.phase === 'pick' && !c ? `button data-a="pick" data-v="${i}" aria-label="Закрита клітинка ${i + 1}"` : 'span'} class="t ${c ? 'o' : ''} ${c && old && old[j] === '0' ? 'n' : ''}" data-i="${i++}">${c ? esc(c) : ''}</${s.phase === 'pick' && !c ? 'button' : 'span'}>`).join('')}</div>`).join('')}</div>` };
 const listHtml = s => `<div class="list">${s.teams.map((t, i) => `<div class="${i === s.turn && s.phase !== 'final' ? 'a' : ''}"><span>${esc(t.n)}${t.cn ? `<small>Капітан: ${esc(t.cn)}</small>` : ''}</span><b class="d">${+t.s}</b></div>`).join('')}</div>`;
 const keysHtml = (s, live) => `<div class="keys">${[...ABC].map(c => `<button data-l="${c}" class="${c === sel ? 'sel' : ''}" ${s.used.some(u => u[0] === c) || !live ? 'disabled' : ''}>${c}</button>`).join('')}</div>`;
@@ -44,7 +44,7 @@ function draw() {
     if (set(`<h1>Хто ви?</h1><input id="name" maxlength="14" autocomplete="given-name" placeholder="Ваше ім'я" aria-label="Ваше ім'я" value="${esc(nm)}"><p>Оберіть свою команду. Перший у команді стає капітаном і керує грою з телефону.</p><div class="teams">${st.teams.map((t, i) => `<button data-a="team" data-v="${i}">${esc(t.n)}<small>${t.c ? 'Гравців: ' + t.c : 'Поки нікого'}</small></button>`).join('')}</div>`, false, key) && foc) $('#name').focus();
     return;
   }
-  const s = st, t = s.teams[me.team], cap = t.cap === id, turn = s.turn === me.team && !['lobby', 'intro', 'done', 'final'].includes(s.phase), mine = cap && turn;
+  const s = st, t = s.teams[me.team], cap = t.cap === id, turn = s.turn === me.team && !['lobby', 'intro', 'done', 'final', 'steal'].includes(s.phase), mine = cap && turn;
   if (mine && !wasMine && navigator.userActivation?.hasBeenActive !== false) { try { navigator.vibrate?.([80, 60, 80]) } catch {} } wasMine = mine;
   if (!mine || s.phase === 'pick' || s.phase === 'done' || s.busy || s.m) wording = false; if (s.phase !== 'letter' || !mine) sel = '';
   const head = `<header><b>${esc(t.n)}</b><b class="d">${+t.s}</b></header>`;
@@ -58,15 +58,16 @@ function draw() {
     b = `${head}<p class="clue">${esc(s.q)}</p>${boardHtml(s)}`;
     if (s.phase === 'done') b += `<div class="ans"><b class="d">${s.win == null ? 'Слово відкрито' : 'Відгадано: ' + esc(s.teams[s.win].n)}</b><p>${esc(s.f)}</p></div>${listHtml(s)}`;
     else if (s.busy) b += `<p class="say">${s.busy === 'word' ? 'Перевіряємо слово…' : 'Барабан крутиться, дивіться на екран…'}</p>`;
+    else if (s.phase === 'steal') b += cap && s.can.includes(me.team) ? `<div class="mine"><div class="say">${clockHtml(s)}<span>Команда помилилася. Знаєте слово?</span></div><button class="go spin" data-a="buzz">Перехопити</button><p>Відповідає той, хто натисне першим. Спроба одна на раунд.</p></div>` : `<div class="say">${clockHtml(s)}<span>${s.can.includes(me.team) ? 'Перехоплення! Кнопка в капітана' : s.turn === me.team ? 'Інші команди можуть перехопити слово' : 'Ви вже використали перехоплення в цьому раунді'}</span></div>${listHtml(s)}${role}`;
     else if (mine) b += mineHtml(s);
-    else b += `<p class="say">${turn ? `Ваш хід! ${t.cn ? 'Пульт тримає капітан: ' + esc(t.cn) : ''}` : 'Зараз грає команда ' + esc(s.teams[s.turn].n)}</p>${listHtml(s)}${role}`;
+    else b += `<p class="say">${turn ? `Ваш хід! ${t.cn ? 'Пульт тримає капітан: ' + esc(t.cn) : ''}` : (s.phase === 'stealing' ? 'Слово перехоплює команда ' : 'Зараз грає команда ') + esc(s.teams[s.turn].n)}</p>${!turn && s.phase !== 'stealing' && s.can?.includes(me.team) ? '<p>Обговорюйте слово: якщо команда помилиться, зможете його перехопити.</p>' : ''}${listHtml(s)}${role}`;
   }
   set(b, false, key + sel);
 }
 function mineHtml(s) {
   if (s.m?.k === 'info') return `<div class="mine"><h2>${esc(s.m.h)}</h2><p>${esc(s.m.p)}</p><button class="go big" data-a="ok">Далі</button></div>`;
   if (s.m?.k === 'chest') return s.m.mine == null ? `<div class="mine"><h2>Скринька</h2><p>Оберіть одну з трьох.</p><div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div></div>` : `<div class="mine"><h2>${s.m.got ? '+' + +s.m.got : 'Відкрийте літеру!'}</h2><button class="go big" data-a="ok">Далі</button></div>`;
-  if (wording) return `<form class="mine" id="f-word"><h2>Яке слово?</h2><p>Якщо помилитеся, хід перейде далі.</p><input id="word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Слово"><button class="go big">Відповісти</button><button type="button" class="big" data-a="back">Повернутися</button></form>`;
+  if (wording || s.phase === 'stealing') return `<form class="mine" id="f-word"><div class="say">${s.phase === 'stealing' ? clockHtml(s) : ''}<h2>Яке слово?</h2></div><p>${s.phase === 'stealing' ? 'Ви перехопили! Є одна спроба.' : s.can?.length ? 'Якщо помилитеся, інші зможуть перехопити.' : 'Якщо помилитеся, хід перейде далі.'}</p><input id="word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Слово"><button class="go big">Відповісти</button>${s.phase === 'stealing' ? '' : '<button type="button" class="big" data-a="back">Повернутися</button>'}</form>`;
   const w = `<button class="big" data-a="wording">Знаємо слово</button>`;
   if (s.phase === 'spin') return `<div class="mine"><button class="go spin" data-a="spin">Крутити</button>${w}</div>`;
   if (s.phase === 'pick') return `<div class="mine"><p class="say">Натисніть на будь-яку червону клітинку у слові.</p></div>`;
@@ -85,8 +86,10 @@ function drawHost() {
       if (s.phase === 'done') b += `<button class="go big" data-a="next">${s.x2 ? 'Підсумки гри' : 'Наступний раунд'}</button>`;
       else if (s.busy) b += `<p class="say">Зачекайте кілька секунд…</p>`;
       else if (s.m) b += `<div class="mine"><h2>${esc(s.m.h || 'Скринька')}</h2>${s.m.k === 'chest' && s.m.mine == null ? `<div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div>` : `<p>${esc(s.m.p || '')}</p><button class="go big" data-a="ok">Далі</button>`}</div>`;
+      else if (s.phase === 'steal') b += `<div class="mine"><p class="say">Перехоплення! Хто перший підняв руку?</p>${s.can.map(i => `<button class="go big" data-a="buzz" data-v="${i}">${esc(s.teams[i].n)}</button>`).join('')}</div>`;
+      else if (s.phase === 'stealing') b += `<div class="mine"><p class="say">Перехоплює: ${esc(s.teams[s.turn].n)}</p><button class="go big" data-a="award">Зарахувати слово</button></div>`;
       else b += `<div class="mine"><p class="say">Хід: ${esc(s.teams[s.turn].n)}</p>${s.phase === 'spin' ? '<button class="go big" data-a="spin">Крутити барабан</button>' : s.phase === 'letter' ? keysHtml(s, true) : '<p>Команда обирає клітинку. Її можна натиснути й тут, у слові вище.</p>'}${s.phase !== 'pick' ? '<button class="big" data-a="award">Зарахувати слово</button>' : ''}</div>`;
-      b += `<div class="two">${s.phase !== 'done' ? '<button data-a="pass">Передати хід</button><button data-a="open">Відкрити слово</button>' : ''}<button data-a="undo" ${s.undo ? '' : 'disabled'}>Скасувати крок</button></div>`;
+      b += `<div class="two">${s.phase !== 'done' ? `<button data-a="pass">${s.phase === 'steal' ? 'Без перехоплення' : s.phase === 'stealing' ? 'Неправильно' : 'Передати хід'}</button><button data-a="open">Відкрити слово</button>` : ''}<button data-a="undo" ${s.undo ? '' : 'disabled'}>Скасувати крок</button></div>`;
     }
     b += listHtml(s);
   }
