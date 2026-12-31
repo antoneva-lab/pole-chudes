@@ -334,11 +334,11 @@ function answer(i, m) {
   const x = S.tk?.[i]; if (!cfg.tasks || !m || !waits(i) || x?.st !== 'on' || m.id !== x.id) return; const t = TASKS[x.k], v = m.v;
   if (t.k === 'ana') { if (norm(String(v)) === norm(t.a)) x.st = 'ok'; else x.bad++ }
   else if (t.k === 'order') x.st = Array.isArray(v) && v.map(n => x.o[n]).join('|') === t.o.join('|') ? 'ok' : 'no';
-  else x.st = (t.k === 'tf' ? v === t.a : x.o[v] === t.o.at(-1)) ? 'ok' : 'no';
+  else x.st = (t.k === 'tf' ? v === t.a : x.o[v] === t.o[0]) ? 'ok' : 'no';
   if (x.st === 'ok') S.tw[i] += TPTS * mult(); save();
 }
 const pubTask = (x, i) => { if (!x || !cfg.tasks || !waits(i)) return null; const t = TASKS[x.k], on = x.st === 'on';
-  return { id: x.id, k: t.k, q: t.q, o: x.o, left: x.left, st: x.st, bad: x.bad, p: TPTS * mult(), f: on ? '' : t.k === 'ana' ? `Правильна відповідь: ${t.a}.` : t.k === 'order' ? 'Правильний порядок: ' + t.o.join(', ') + '.' : (t.k === 'tf' ? (t.a ? 'Це правда. ' : 'Це неправда. ') : '') + t.f } };
+  return { id: x.id, k: t.k, q: t.q, o: x.o, left: x.left, st: x.st, bad: x.bad, p: TPTS * mult(), f: on ? '' : t.k === 'ana' || t.k === 'q' ? `Правильна відповідь: ${t.a || t.o[0]}.` : t.k === 'order' ? 'Правильний порядок: ' + t.o.join(', ') + '.' : (t.a ? 'Це правда. ' : 'Це неправда. ') + t.f } };
 
 /* ---------- телефони ---------- */
 /* Екран на проєкторі веде гру сам: телефони лише надсилають дії й отримують стан без відповіді.

@@ -72,7 +72,7 @@ function taskHtml(x, cap, t) {
   const off = cap ? '' : 'disabled', need = x.k === 'ana' ? x.o.length : x.k === 'order' ? 4 : 1, n = i => tsel.indexOf(i); let b;
   if (x.k === 'ana') b = `<div class="word">${tsel.map(i => esc(x.o[i])).join('') || '&nbsp;'}</div><div class="tl">${x.o.map((c, i) => `<button data-x="${i}" ${off || (n(i) >= 0 ? 'disabled' : '')}>${esc(c)}</button>`).join('')}</div>`;
   else b = `<div class="op">${(x.k === 'tf' ? ['Неправда', 'Правда'] : x.o).map((c, i) => `<button data-x="${i}" class="${n(i) >= 0 ? 'sel' : ''}" ${off}>${x.k === 'order' ? `<b>${n(i) >= 0 ? n(i) + 1 : ''}</b>` : ''}${esc(c)}</button>`).join('')}</div>`;
-  const hint = x.bad ? 'Ще ні. Спробуйте інакше.' : { ana: 'Складіть слово з літер.', order: 'Натискайте по черзі, починаючи з першого.', tf: 'Правда чи ні?', odd: '' }[x.k];
+  const hint = x.bad ? 'Ще ні. Спробуйте інакше.' : { ana: 'Складіть слово з літер.', order: 'Натискайте по черзі, починаючи з першого.', tf: 'Правда чи ні?', q: '' }[x.k];
   return `<div class="mine"><div class="say"><div class="clock tclock">${+x.left}</div><span>Завдання вашій команді, +${+x.p}</span></div><p style="font-size:20px;font-weight:700">${esc(x.q)}</p>${hint ? `<p>${hint}</p>` : ''}${b}${cap ? `<div class="${need > 1 ? 'two' : 'op1'}">${need > 1 ? `<button data-a="tclear" ${tsel.length ? '' : 'disabled'}>Стерти</button>` : ''}<button class="go" data-a="tsend" ${tsel.length === need ? '' : 'disabled'}>Відповісти</button></div>` : `<p>Радьтеся пошепки. Відповідає капітан${t.cn ? ': ' + esc(t.cn) : ''}.</p>`}</div>`;
 }
 function mineHtml(s) {
@@ -110,7 +110,7 @@ function drawHost() {
 /* ---------- натискання ---------- */
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const { a, v, l } = b.dataset;
-  if (b.dataset.x !== undefined) { const i = +b.dataset.x, x = st.tk?.[me.team]; if (!x) return; const p = tsel.indexOf(i); tsel = x.k === 'tf' || x.k === 'odd' ? [i] : p < 0 ? [...tsel, i] : tsel.slice(0, p); return draw() }
+  if (b.dataset.x !== undefined) { const i = +b.dataset.x, x = st.tk?.[me.team]; if (!x) return; const p = tsel.indexOf(i); tsel = x.k === 'tf' || x.k === 'q' ? [i] : p < 0 ? [...tsel, i] : tsel.slice(0, p); return draw() }
   if (a === 'tclear') { tsel = []; return draw() }
   if (a === 'tsend') { const x = st.tk?.[me.team]; if (!x) return; return go('task', { id: x.id, v: x.k === 'ana' ? tsel.map(i => x.o[i]).join('') : x.k === 'order' ? tsel : tsel[0] }) }
   if (l) { if (host) return go('letter', l); sel = sel === l ? '' : l; return draw() }
