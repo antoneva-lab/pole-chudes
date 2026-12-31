@@ -80,7 +80,8 @@ input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;paddi
       <div id="names"></div>
       <div class="opt"><b>Час на літеру</b><div class="seg" id="o-time"></div></div>
       <div class="opt"><b>Команда, що вгадала літеру</b><div class="seg" id="o-turns"></div></div>
-      <div class="opt wide"><b>Перехоплення слова після помилки</b><div class="seg" id="o-steal"></div></div>
+      <div class="opt" id="w-tasks"><b>Завдання тим, хто чекає</b><div class="seg" id="o-tasks"></div></div>
+      <div class="opt"><b>Перехоплення слова</b><div class="seg" id="o-steal"></div></div>
     </div>
     <div class="row">
       <button class="go" id="b-play">Почати гру</button>
@@ -199,12 +200,13 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <dialog id="d-chest"><h2>Скринька</h2><p>Команда обирає одну з трьох скриньок.</p><div id="chests"></div><div class="row"><button class="go" data-close hidden>Далі</button></div></dialog>
 <dialog id="d-word"><form><h2 id="w-team"></h2><p>Введіть слово, яке назвала команда. Якщо воно неправильне, хід перейде далі.</p><div class="row"><input type="text" id="w-in" autocomplete="off" aria-label="Слово"></div><div class="row"><button class="go">Перевірити</button><button type="button" class="light" data-close>Повернутися</button></div></form></dialog>
 <dialog id="d-team"><h2></h2><p>Змінити рахунок вручну</p><div class="row" id="adj"></div><div class="row"><button id="b-give">Передати хід цій команді</button><button class="light" data-close>Закрити</button></div></dialog>
-<dialog id="d-menu"><h2>Меню</h2><div class="row"><button data-close class="go">Повернутися до гри</button><button id="m-rules">Правила</button><button id="m-exit">На початок</button></div></dialog>
+<dialog id="d-menu"><h2>Меню</h2><div class="row"><button data-close class="go">Повернутися до гри</button><button id="m-tasks"></button><button id="m-rules">Правила</button><button id="m-exit">На початок</button></div></dialog>
 <dialog id="d-rules"><h2>Правила</h2><ul>
 <li>Команда крутить барабан і називає літеру. Очки з барабана множаться на кількість таких літер.</li>
 <li>Вгадали – крутите ще раз. Не вгадали або не встигли – хід переходить.</li>
 <li>Слово можна назвати у свій хід: +300 і ще по 100 за кожну закриту літеру.</li>
-<li><b>Перехоплення</b> – якщо команда помилилася, інші мають 10 секунд. Хто перший натисне чи підніме руку, називає слово. На раунд кожна команда має одне перехоплення.</li>
+<li><b>Міні-завдання</b> – поки грає інша команда, ви розв'язуєте своє на телефоні: 60 секунд, +100 очок. Радьтеся пошепки, відповідає капітан.</li>
+<li><b>Перехоплення</b> (якщо ввімкнено) – якщо команда помилилася, інші мають 10 секунд. Хто перший натисне чи підніме руку, називає слово. На раунд кожна команда має одне перехоплення.</li>
 <li><b>Манна</b> – відкрийте будь-яку клітинку.</li>
 <li><b>×2</b> – вгадана літера подвоює очки раунду, щонайменше +300.</li>
 <li><b>Скринька</b> – виберіть одну з трьох: очки або право відкрити літеру.</li>
@@ -227,6 +229,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <div id="pop"></div><canvas id="fx"></canvas>
 
 <script src="questions.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="tasks.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

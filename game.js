@@ -110,8 +110,9 @@ $('#l-form').onsubmit = e => {
 };
 
 /* ---------- налаштування ---------- */
-let cfg = { teams: 4, rounds: 5, time: 30, turns: 0, steal: 1, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
+let cfg = { teams: 4, rounds: 5, time: 30, turns: 0, steal: 0, tasks: 1, v: 4, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
 if (![0, 30, 60].includes(cfg.time)) cfg.time = 30;
+if (store.get('cfg', {}).v !== 4) Object.assign(cfg, { steal: 0, tasks: 1, v: 4 });      // старі налаштування: завдання замість перехоплення
 function seg(id, key, opts) {
   if (!$(id)) return;
   $(id).innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${cfg[key] === v}">${t}</button>`).join('');
@@ -119,7 +120,7 @@ function seg(id, key, opts) {
 }
 function drawSetup() {
   seg('#o-teams', 'teams', [2, 3, 4, 5, 6].map(n => [n, n])); seg('#o-rounds', 'rounds', [3, 5, 7, 10].map(n => [n, n])); seg('#o-time', 'time', [[0, 'Без таймера'], [30, '30 с'], [60, '60 с']]);
-  seg('#o-turns', 'turns', [[0, 'Грає далі'], [1, 'Передає хід']]); seg('#o-steal', 'steal', [[1, 'Увімкнено'], [0, 'Вимкнено']]);
+  seg('#o-turns', 'turns', [[0, 'Грає далі'], [1, 'Передає хід']]); seg('#o-tasks', 'tasks', [[1, 'Увімкнено'], [0, 'Вимкнено']]); seg('#o-steal', 'steal', [[1, 'Увімкнено'], [0, 'Вимкнено']]);
   $('#names').innerHTML = cfg.names.slice(0, cfg.teams).map((n, i) => `<input type="text" id="name${i}" maxlength="16" value="${esc(n)}" aria-label="Назва команди ${i + 1}">`).join('');
   const s = store.get('game'); $('#b-resume').hidden = !(s && s.phase !== 'final');
 }
@@ -151,7 +152,7 @@ function intro() {
   $('#i-cat').textContent = S.qs[S.r].c; $('#i-team').textContent = `Починає команда ${T().n}`;
   $('#i-cat').style.textShadow = mult() > 1 ? longShadow(22).replaceAll('#1229a6', '#a80f1d') : longShadow(22); $('#b-intro').className = mult() > 1 ? 'light' : 'go';
 }
-function begin() { if (S?.phase !== 'intro') return; S.phase = 'spin'; builtFor = ''; view('game'); render(); save() }
+function begin() { if (S?.phase !== 'intro') return; S.phase = 'spin'; freshTasks(); builtFor = ''; view('game'); render(); save() }
 $('#b-intro').onclick = begin;
 
 function buildBoard() {
@@ -223,7 +224,7 @@ function buzz(i) {
   keep(); (S.stole ||= []).push(i); S.thief = i; S.phase = 'stealing'; clockKey = ''; sfx.good(); render(); save(); return true;
 }
 function endSteal(note = '') { nextTurn(); clockKey = ''; render('', `${note} <b>${esc(T().n)}</b>, крутіть барабан`.trim()); save() }
-function nextTurn() { S.turn = (S.turn + 1) % S.teams.length; S.phase = 'spin'; S.val = null }
+function nextTurn() { credit(); if (S.due) S.due[S.turn] = 1; S.turn = (S.turn + 1) % S.teams.length; S.phase = 'spin'; S.val = null }
 
 async function spin() {
   if (!S || S.phase !== 'spin' || spinning || $('dialog[open]')) return;
@@ -268,6 +269,7 @@ function pick(i) {
 }
 $('#board').onclick = e => { const t = e.target.closest('.tile'); if (t?.dataset.i) pick(+t.dataset.i) };
 function finish(win) {
+  credit(); S.tk = null;
   S.win = win; const L = [...new Set(norm(word()))]; L.forEach(c => { if (!S.open.includes(c)) S.open.push(c) });
   S.phase = 'done'; clearInterval(tm); render('x'); if (!calm) $$('#board .tile:not(.sign)').forEach((t, i) => t.animate([{ translate: '0 0' }, { translate: '0 -1.2rem' }, { translate: '0 0' }], { duration: 520, delay: 1300 + i * 60, easing: 'ease-in-out' })); save(); const seen = store.get('seen', []); store.set('seen', [...new Set([...seen, S.qs[S.r].a])]); if (room) savePlayers();
   if (win != null) { sfx.win(); confetti(220) } else sfx.open(3);
@@ -284,7 +286,8 @@ $('#b-word').onclick = () => { $('#w-in').value = ''; $('#w-team').textContent =
 const live = () => S && !['done', 'intro', 'final'].includes(S.phase) && !spinning;
 const pass = () => { if (!live()) return; keep(); if (S.phase === 'steal' || S.phase === 'stealing') return endSteal(); nextTurn(); render(); save() };
 const reveal = () => { if (!live()) return; keep(); finish(null) };
-function undo() { if (!hist.length || spinning) return; S = JSON.parse(hist.pop()); clockKey = ''; if (S.phase === 'intro') S.phase = 'spin'; render(); save() }
+function undo() { if (!hist.length || spinning) return; const { tk, tn, due, tu, tw } = S; S = JSON.parse(hist.pop()); if (tw) Object.assign(S, { tk: tk || fill(null), tn, due: tk ? due : fill(1), tu, tw }); clockKey = '';   // розв'язані завдання не скасовуються
+  if (S.phase === 'intro') S.phase = 'spin'; render(); save() }
 function next() {
   if (S.phase !== 'done') return; hist = []; if (S.r === S.qs.length - 1) return final();
   S.r++; S.turn = S.r % S.teams.length; S.open = []; S.used = []; S.stole = []; S.val = null; S.win = null; S.teams.forEach(t => t.b = t.s); intro();
@@ -298,6 +301,44 @@ function final() {
   $('#podium').style.setProperty('--f', o.length > 4 ? '2.1rem' : '3rem'); $('#podium').innerHTML = [...left, o[0], ...right].map(t => `<div class="step p${t.p}" style="--h:${[0, 100, 78, 62, 50, 42, 36][t.p]};--d:${o.length - o.indexOf(t)}"><b>${t.s}</b><span>${esc(t.n)}</span></div>`).join('');
   setTimeout(() => { sfx.win(); confetti(260) }, calm ? 0 : o.length * 450 + 300); setTimeout(() => confetti(200), 4500);
 }
+
+/* ---------- міні-завдання ---------- */
+/* Команда, що чекає, отримує завдання на телефон: на початку раунду, після свого ходу
+   і ще раз, якщо чужий хід триває довго. Під час власного ходу час завдання стоїть. */
+const TMAX = 3, TSEC = 60, TREST = 40, TPTS = 100;
+const waits = i => ['spin', 'letter', 'pick'].includes(S.phase) && i !== S.turn;
+const fill = v => S.teams.map(() => typeof v === 'function' ? v() : v);
+function freshTasks() { S.tk = fill(null); S.tn = fill(0); S.due = fill(1); S.tw ||= fill(0); S.tc ||= fill(0); S.tu ||= fill(() => []) }
+function credit() { if (S.tw) S.teams.forEach((t, i) => { const d = S.tw[i] - S.tc[i]; t.s += d; t.b += d; S.tc[i] = S.tw[i] }) }   // очки за завдання Потоп не змиває
+function deal(i) {
+  const up = s => s.toUpperCase(), stems = word().split(' ').filter(w => w.length > 3).map(w => w.slice(0, 5));
+  const busy = S.tk.filter(x => x?.st === 'on').map(x => x.k), last = TASKS[S.tu[i].at(-1)]?.k, uses = k => S.tu.filter(u => u.includes(k)).length;
+  const pool = shuffle(TASKS.map((_, k) => k)).filter(k => !S.tu[i].includes(k) && !busy.includes(k) && !stems.some(s => up(JSON.stringify(TASKS[k])).includes(s)));
+  if (!pool.length) return false;
+  const k = pool.sort((a, b) => uses(a) - uses(b) || (TASKS[a].k === last) - (TASKS[b].k === last))[0], t = TASKS[k];
+  let o = t.k === 'ana' ? [...up(t.a)] : t.o ? [...t.o] : null; if (o) { const was = o.join(); do o = shuffle(o); while (o.join() === was) }
+  S.tk[i] = { k, id: S.tu[i].length + 1, left: TSEC, st: 'on', rest: 0, bad: 0, o }; S.tn[i]++; S.due[i] = 0; S.tu[i].push(k); return true;
+}
+setInterval(() => {
+  if (!S || !cfg.tasks || !room || !$('#game').classList.contains('on')) return;
+  if (!S.tk) freshTasks(); let ch = false;
+  S.teams.forEach((_, i) => {
+    if (!waits(i)) return; const x = S.tk[i];
+    if (x?.st === 'on') { if (--x.left <= 0) { x.left = 0; x.st = 'late'; ch = true } return }
+    if (x) x.rest++;
+    if (captain(i) && S.tn[i] < TMAX && (!x || x.rest >= (S.due[i] ? 7 : TREST))) ch = deal(i) || ch;
+  });
+  if (ch) { save(); emit() }
+}, 1000);
+function answer(i, m) {
+  const x = S.tk?.[i]; if (!cfg.tasks || !m || !waits(i) || x?.st !== 'on' || m.id !== x.id) return; const t = TASKS[x.k], v = m.v;
+  if (t.k === 'ana') { if (norm(String(v)) === norm(t.a)) x.st = 'ok'; else x.bad++ }
+  else if (t.k === 'order') x.st = Array.isArray(v) && v.map(n => x.o[n]).join('|') === t.o.join('|') ? 'ok' : 'no';
+  else x.st = (t.k === 'tf' ? v === t.a : x.o[v] === t.o.at(-1)) ? 'ok' : 'no';
+  if (x.st === 'ok') S.tw[i] += TPTS * mult(); save();
+}
+const pubTask = (x, i) => { if (!x || !cfg.tasks || !waits(i)) return null; const t = TASKS[x.k], on = x.st === 'on';
+  return { id: x.id, k: t.k, q: t.q, o: x.o, left: x.left, st: x.st, bad: x.bad, p: TPTS * mult(), f: on ? '' : t.k === 'ana' ? `Правильна відповідь: ${t.a}.` : t.k === 'order' ? 'Правильний порядок: ' + t.o.join(', ') + '.' : (t.k === 'tf' ? (t.a ? 'Це правда. ' : 'Це неправда. ') : '') + t.f } };
 
 /* ---------- телефони ---------- */
 /* Екран на проєкторі веде гру сам: телефони лише надсилають дії й отримують стан без відповіді.
@@ -318,6 +359,7 @@ function pub(host) {
   Object.assign(o, { turn: actor(), r: S.r + 1, of: S.qs.length, x2: mult() > 1, cat: q.c, val: S.val, win: S.win ?? null, left: limit() ? left : null, can: S.teams.map((_, i) => i).filter(i => S.phase === 'steal' ? canSteal(i) : cfg.steal && free(i)), note: $('#msg').textContent,
     m: M && { k: M.k, h: M.h, p: M.p, mine: M.mine ?? null, got: M.mine == null ? null : M.pr[M.mine] * mult() } });
   if (S.phase !== 'intro') Object.assign(o, { q: q.q, used: S.used.map(c => [c, L.includes(c)]), board: word().split(' ').map(w => [...w].map(c => ABC.includes(c) ? (S.open.includes(c) ? c : 0) : '=' + c)) });
+  if (S.tk) o.tk = S.tk.map(pubTask);
   if (S.phase === 'done') o.f = q.f || '';
   if (host) Object.assign(o, { a: q.a, f: q.f || '', no: q.no, undo: hist.length });
   return o;
@@ -338,7 +380,7 @@ function onPlayer(m) {
   const p = players[m.id]; if (!p) return; p.at = Date.now();
   if (m.k === 'cap') { caps[p.team] = m.id; savePlayers(); return repaint() }
   if (m.k !== 'act' || !S || captain(p.team)?.id !== m.id) return;
-  if (m.a === 'buzz') buzz(p.team); else if (S.phase !== 'steal' && p.team === actor()) act(m.a, m.v);
+  if (m.a === 'task') answer(p.team, m.v); else if (m.a === 'buzz') buzz(p.team); else if (S.phase !== 'steal' && p.team === actor()) act(m.a, m.v);
   emit();
 }
 function act(a, v) {
@@ -383,7 +425,7 @@ async function phones() {
   try { await openRoom(); $('#n-body').hidden = false; $('#n-wait').hidden = true; qr($('#n-qr'), page(room.code)); $('#n-url').textContent = page('').replace(/^https?:\/\//, ''); lobby() }
   catch { $('#n-wait').hidden = true; $('#n-err').hidden = false }
 }
-$('#b-phones').hidden = $('#b-net').hidden = $('#b-join').hidden = !canNet;
+$('#w-tasks').hidden = $('#m-tasks').hidden = $('#b-phones').hidden = $('#b-net').hidden = $('#b-join').hidden = !canNet;
 $('#b-phones').onclick = $('#b-net').onclick = $('#n-retry').onclick = phones;
 $('#n-host').onclick = () => { $('#d-net').classList.add('host'); qr($('#n-hqr'), page('h-' + room.tok)) };
 $('#n-back').onclick = () => $('#d-net').classList.remove('host');
@@ -396,7 +438,9 @@ function resume(s) { S = s; if (S.phase === 'final') return final(); builtFor = 
 $('#b-resume').onclick = () => { const s = store.get('game') || S; if (s) resume(s) };
 $('#b-rules').onclick = $('#m-rules').onclick = () => $('#d-rules').showModal();
 $('#b-list').onclick = () => { shown = false; drawList(); $('#d-list').showModal() };
-$('#b-menu').onclick = () => $('#d-menu').showModal(); $('#m-exit').onclick = () => { if (spinning) return; $('#d-menu').close(); home() };
+const mt = () => $('#m-tasks').textContent = 'Міні-завдання: ' + (cfg.tasks ? 'увімкнено' : 'вимкнено');
+$('#m-tasks').onclick = () => { cfg.tasks = cfg.tasks ? 0 : 1; store.set('cfg', cfg); mt(); emit() };
+$('#b-menu').onclick = () => { mt(); $('#d-menu').showModal() }; $('#m-exit').onclick = () => { if (spinning) return; $('#d-menu').close(); home() };
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 ['#d-list', '#d-rules', '#d-menu'].forEach(q => $(q).addEventListener('click', e => { const d = $(q), r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close() }));   // натискання поза вікном закриває його
 $('#hub').onclick = spin;

@@ -6,7 +6,7 @@ const NET = { url: 'https://dlwhhsbfbqifargwbzvg.supabase.co', key: 'sb_publisha
 const store = { get(k) { try { return localStorage.getItem('pole-' + k) } catch { return null } }, set(k, v) { try { localStorage.setItem('pole-' + k, v) } catch {} } };
 const id = store.get('id') || Array.from(crypto.getRandomValues(new Uint8Array(9)), x => (x % 36).toString(36)).join(''); store.set('id', id);
 let hash = location.hash.slice(1), host = /^h-[a-z0-9]{8,}$/.test(hash), code = /^\d{4}$/.test(hash) ? hash : '';
-let me = JSON.parse(store.get('me') || 'null') || {}, st = null, at = 0, ch = null, cl = null, sel = '', wording = false, shownKey = '', wasMine = false, seen = '', stage = '', sentAt = 0, tries = 0;
+let me = JSON.parse(store.get('me') || 'null') || {}, st = null, at = 0, ch = null, cl = null, sel = '', wording = false, shownKey = '', wasMine = false, seen = '', stage = '', tsel = [], tkey = '', sentAt = 0, tries = 0;
 if (me.code !== code) me = { name: me.name, code };                     // інша гра – обираємо команду знову
 
 function send(m) { ch?.send({ type: 'broadcast', event: 'up', payload: { id, ...m } }) }
@@ -22,14 +22,15 @@ setInterval(() => { if (ch) hello() }, 30000);
 setInterval(() => {
   if (!ch) return; const quiet = Date.now() - at;
   if (st) $('#net').hidden = quiet < 15000; else if (++tries === 9) draw(); if (quiet > 15000 && tries % 5 === 0) hello(); if (st && quiet > 15000) tries++;
-  const c = $('.clock'); if (c && st?.left != null) { const n = Math.max(0, Math.ceil(st.left - quiet / 1000)); c.textContent = n; c.classList.toggle('low', n <= 5) }
+  const tc = $('.tclock'), tx = st?.tk?.[me.team]; if (tc && tx) { const n = Math.max(0, Math.ceil(tx.left - quiet / 1000)); tc.textContent = n; tc.classList.toggle('low', n <= 10) }
+  const c = $('.clock:not(.tclock)'); if (c && st?.left != null) { const n = Math.max(0, Math.ceil(st.left - quiet / 1000)); c.textContent = n; c.classList.toggle('low', n <= 5) }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ch) { hello(); wake() } });
 async function wake() { try { await navigator.wakeLock?.request('screen') } catch {} }
 const saveMe = () => store.set('me', JSON.stringify(me));
 
 /* ---------- екрани ---------- */
-function set(html, mid, key = html) { if (key === shownKey) return false; shownKey = key; const w = $('#word'), keepW = w && [w.value, document.activeElement === w]; app.className = mid ? 'mid' : ''; app.innerHTML = html; if (keepW && $('#word')) { $('#word').value = keepW[0]; if (keepW[1]) $('#word').focus() } const g = st ? [st.phase, st.turn, st.r, st.m?.k, st.busy, wording].join() : ''; if (g !== stage) { stage = g; $('.mine')?.classList.add('new') } if (st?.board) seen = st.r + ':' + st.board.flat().map(c => c ? 1 : 0).join(''); return true }
+function set(html, mid, key = html) { if (key === shownKey) return false; shownKey = key; const w = $('#word'), keepW = w && [w.value, document.activeElement === w]; app.className = mid ? 'mid' : ''; app.innerHTML = html; if (keepW && $('#word')) { $('#word').value = keepW[0]; if (keepW[1]) $('#word').focus() } const g = st ? [st.phase, st.turn, st.r, st.m?.k, st.busy, wording, st.tk?.[me.team]?.id, st.tk?.[me.team]?.st].join() : ''; if (g !== stage) { stage = g; $('.mine')?.classList.add('new') } if (st?.board) seen = st.r + ':' + st.board.flat().map(c => c ? 1 : 0).join(''); return true }
 const boardHtml = s => { const was = seen.split(':'), old = was[0] === String(s.r) ? was[1] : ''; let j = -1; const n = Math.max(7, ...s.board.map(w => w.length)); let i = 0; return `<div class="board ${s.phase === 'pick' ? 'pick' : ''}" style="--n:${n}">${s.board.map(w => `<div class="w">${w.map(c => (j++, 0) || typeof c === 'string' && c[0] === '=' ? `<span class="t s">${esc(c.slice(1))}</span>` : `<${s.phase === 'pick' && !c ? `button data-a="pick" data-v="${i}" aria-label="Закрита клітинка ${i + 1}"` : 'span'} class="t ${c ? 'o' : ''} ${c && old && old[j] === '0' ? 'n' : ''}" data-i="${i++}">${c ? esc(c) : ''}</${s.phase === 'pick' && !c ? 'button' : 'span'}>`).join('')}</div>`).join('')}</div>` };
 const listHtml = s => `<div class="list">${s.teams.map((t, i) => `<div class="${i === s.turn && s.phase !== 'final' ? 'a' : ''}"><span>${esc(t.n)}${t.cn ? `<small>Капітан: ${esc(t.cn)}</small>` : ''}</span><b class="d">${+t.s}</b></div>`).join('')}</div>`;
 const keysHtml = (s, live) => `<div class="keys">${[...ABC].map(c => `<button data-l="${c}" class="${c === sel ? 'sel' : ''}" ${s.used.some(u => u[0] === c) || !live ? 'disabled' : ''}>${c}</button>`).join('')}</div>`;
@@ -47,22 +48,32 @@ function draw() {
   const s = st, t = s.teams[me.team], cap = t.cap === id, turn = s.turn === me.team && !['lobby', 'intro', 'done', 'final', 'steal'].includes(s.phase), mine = cap && turn;
   if (mine && !wasMine && navigator.userActivation?.hasBeenActive !== false) { try { navigator.vibrate?.([80, 60, 80]) } catch {} } wasMine = mine;
   if (!mine || s.phase === 'pick' || s.phase === 'done' || s.busy || s.m) wording = false; if (s.phase !== 'letter' || !mine) sel = '';
+  const x = !turn && s.tk?.[me.team], xk = x ? [s.r, x.id, x.bad, x.st].join() : ''; if (xk !== tkey) { if (x?.st === 'on' && !x.bad && cap && navigator.userActivation?.hasBeenActive) { try { navigator.vibrate?.(60) } catch {} } tkey = xk; tsel = [] }
   const head = `<header><b>${esc(t.n)}</b><b class="d">${+t.s}</b></header>`;
   const role = cap ? '' : `<div class="list"><div><span>${t.cn ? 'Капітан: ' + esc(t.cn) : 'Капітана ще немає'}</span></div></div><button class="big" data-a="cap">Взяти пульт собі</button>`;
-  const key = JSON.stringify([s.phase, s.busy, s.teams, s.turn, s.r, s.used, s.board, s.val, s.m, s.win, wording, me.team, s.phase === 'letter' || s.phase === 'pick' ? 0 : s.note]);
+  const key = JSON.stringify([s.phase, s.busy, s.teams, s.turn, s.r, s.used, s.board, s.val, s.m, s.win, wording, me.team, xk, tsel, s.phase === 'letter' || s.phase === 'pick' ? 0 : s.note]);
   let b;
   if (s.phase === 'lobby') b = `${head}<h1>${cap ? 'Ви капітан!' : 'Ви в грі!'}</h1><p>${cap ? 'Коли настане ваш хід, тут з\'являться кнопки. Радьтеся з командою й тисніть.' : 'Тут буде видно питання і слово. Пульт можна передавати одне одному.'}</p>${role}<button class="big" data-a="leave">Змінити команду</button>`;
   else if (s.phase === 'intro') b = `${head}<h1>${esc(s.cat)}</h1><p class="clue">${s.x2 ? 'Останній раунд, усі очки подвоюються' : `Раунд ${+s.r} з ${+s.of}`}. Починає команда ${esc(s.teams[s.turn].n)}.</p>${role}`;
   else if (s.phase === 'final') { const top = Math.max(...s.teams.map(x => x.s)); b = `${head}<h1>${t.s === top ? 'Ви на вершині!' : 'Гру завершено'}</h1>${listHtml({ ...s, teams: [...s.teams].sort((x, y) => y.s - x.s) })}` }
   else {
-    b = `${head}<p class="clue">${esc(s.q)}</p>${boardHtml(s)}`;
-    if (s.phase === 'done') b += `<div class="ans"><b class="d">${s.win == null ? 'Слово відкрито' : 'Відгадано: ' + esc(s.teams[s.win].n)}</b><p>${esc(s.f)}</p></div>${listHtml(s)}`;
+    b = `${head}${x ? taskHtml(x, cap, t) : ''}<p class="clue ${x ? 'low' : ''}">${esc(s.q)}</p>${boardHtml(s)}`;
+    if (x) b += `<p class="say">Зараз грає команда ${esc(s.teams[s.turn].n)}</p>${x.st === 'on' ? '' : listHtml(s)}${role}`;
+    else if (s.phase === 'done') b += `<div class="ans"><b class="d">${s.win == null ? 'Слово відкрито' : 'Відгадано: ' + esc(s.teams[s.win].n)}</b><p>${esc(s.f)}</p></div>${listHtml(s)}`;
     else if (s.busy) b += `<p class="say">${s.busy === 'word' ? 'Перевіряємо слово…' : 'Барабан крутиться, дивіться на екран…'}</p>`;
     else if (s.phase === 'steal') b += cap && s.can.includes(me.team) ? `<div class="mine"><div class="say">${clockHtml(s)}<span>Команда помилилася. Знаєте слово?</span></div><button class="go spin" data-a="buzz">Перехопити</button><p>Відповідає той, хто натисне першим. Спроба одна на раунд.</p></div>` : `<div class="say">${clockHtml(s)}<span>${s.can.includes(me.team) ? 'Перехоплення! Кнопка в капітана' : s.turn === me.team ? 'Інші команди можуть перехопити слово' : 'Ви вже використали перехоплення в цьому раунді'}</span></div>${listHtml(s)}${role}`;
     else if (mine) b += mineHtml(s);
     else b += `<p class="say">${turn ? `Ваш хід! ${t.cn ? 'Пульт тримає капітан: ' + esc(t.cn) : ''}` : (s.phase === 'stealing' ? 'Слово перехоплює команда ' : 'Зараз грає команда ') + esc(s.teams[s.turn].n)}</p>${!turn && s.phase !== 'stealing' && s.can?.includes(me.team) ? '<p>Обговорюйте слово: якщо команда помилиться, зможете його перехопити.</p>' : ''}${listHtml(s)}${role}`;
   }
   set(b, false, key + sel);
+}
+function taskHtml(x, cap, t) {
+  if (x.st !== 'on') return `<div class="mine"><h2>${{ ok: 'Правильно! +' + +x.p, no: 'Цього разу ні', late: 'Час вийшов' }[x.st]}</h2><p>${esc(x.f)}</p></div>`;
+  const off = cap ? '' : 'disabled', need = x.k === 'ana' ? x.o.length : x.k === 'order' ? 4 : 1, n = i => tsel.indexOf(i); let b;
+  if (x.k === 'ana') b = `<div class="word">${tsel.map(i => esc(x.o[i])).join('') || '&nbsp;'}</div><div class="tl">${x.o.map((c, i) => `<button data-x="${i}" ${off || (n(i) >= 0 ? 'disabled' : '')}>${esc(c)}</button>`).join('')}</div>`;
+  else b = `<div class="op">${(x.k === 'tf' ? ['Неправда', 'Правда'] : x.o).map((c, i) => `<button data-x="${i}" class="${n(i) >= 0 ? 'sel' : ''}" ${off}>${x.k === 'order' ? `<b>${n(i) >= 0 ? n(i) + 1 : ''}</b>` : ''}${esc(c)}</button>`).join('')}</div>`;
+  const hint = x.bad ? 'Ще ні. Спробуйте інакше.' : { ana: 'Складіть слово з літер.', order: 'Натискайте по черзі, починаючи з першого.', tf: 'Правда чи ні?', odd: '' }[x.k];
+  return `<div class="mine"><div class="say"><div class="clock tclock">${+x.left}</div><span>Завдання вашій команді, +${+x.p}</span></div><p style="font-size:20px;font-weight:700">${esc(x.q)}</p>${hint ? `<p>${hint}</p>` : ''}${b}${cap ? `<div class="${need > 1 ? 'two' : 'op1'}">${need > 1 ? `<button data-a="tclear" ${tsel.length ? '' : 'disabled'}>Стерти</button>` : ''}<button class="go" data-a="tsend" ${tsel.length === need ? '' : 'disabled'}>Відповісти</button></div>` : `<p>Радьтеся пошепки. Відповідає капітан${t.cn ? ': ' + esc(t.cn) : ''}.</p>`}</div>`;
 }
 function mineHtml(s) {
   if (s.m?.k === 'info') return `<div class="mine"><h2>${esc(s.m.h)}</h2><p>${esc(s.m.p)}</p><button class="go big" data-a="ok">Далі</button></div>`;
@@ -99,6 +110,9 @@ function drawHost() {
 /* ---------- натискання ---------- */
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const { a, v, l } = b.dataset;
+  if (b.dataset.x !== undefined) { const i = +b.dataset.x, x = st.tk?.[me.team]; if (!x) return; const p = tsel.indexOf(i); tsel = x.k === 'tf' || x.k === 'odd' ? [i] : p < 0 ? [...tsel, i] : tsel.slice(0, p); return draw() }
+  if (a === 'tclear') { tsel = []; return draw() }
+  if (a === 'tsend') { const x = st.tk?.[me.team]; if (!x) return; return go('task', { id: x.id, v: x.k === 'ana' ? tsel.map(i => x.o[i]).join('') : x.k === 'order' ? tsel : tsel[0] }) }
   if (l) { if (host) return go('letter', l); sel = sel === l ? '' : l; return draw() }
   if (!a) return;
   if (a === 'again') return connect(); if (a === 'code') { code = ''; ch && cl.removeChannel(ch); ch = null; history.replaceState(null, '', location.pathname); return draw() }
@@ -110,7 +124,7 @@ app.addEventListener('click', e => {
   go(a, v === undefined ? undefined : +v);
 });
 let sentWhat = '';
-function go(a, v) { const w = a + v; if (w === sentWhat && Date.now() - sentAt < 700) return; sentWhat = w; sentAt = Date.now(); send({ k: 'act', a, v }) }     // захист від подвійного натискання
+function go(a, v) { const w = a + JSON.stringify(v); if (w === sentWhat && Date.now() - sentAt < 700) return; sentWhat = w; sentAt = Date.now(); send({ k: 'act', a, v }) }     // захист від подвійного натискання
 app.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'f-code') { const c = $('#code').value.replace(/\D/g, ''); if (c.length !== 4) return $('#code').focus(); code = c; me = { name: me.name, code }; history.replaceState(null, '', '#' + c); connect() }

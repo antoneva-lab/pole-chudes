@@ -44,6 +44,10 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 .list{display:grid;gap:8px}.list div{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--deep);border-radius:16px;padding:10px 16px}.list .a{background:var(--sky);color:var(--ink)}.list span{overflow-wrap:anywhere}.list small{display:block;opacity:.8;font-size:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{padding:10px}
 .ans{background:var(--paper);color:var(--ink);border-radius:26px;padding:18px 20px;display:grid;gap:8px}.ans .d{font-size:27px;color:var(--red);overflow-wrap:anywhere}
+.tl{display:flex;flex-wrap:wrap;gap:8px}.tl button{min-height:52px;min-width:46px;padding:0 6px;border-radius:14px;font:800 22px Unbounded;background:var(--blue)}.tl button:disabled{opacity:.25}.word{min-height:44px;font:800 26px/44px Unbounded;letter-spacing:.06em;border-bottom:3px solid var(--blue);overflow-wrap:anywhere}
+.op{display:grid;gap:8px}.op button{border-radius:16px;text-align:left;display:flex;gap:12px;align-items:center;padding:10px 16px;background:#0c165014;color:var(--ink)}.op button.sel{background:var(--blue);color:#fff}.op button b{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center}.op button:disabled{opacity:1}
+.op1 button{width:100%}
+.clue.low{font-size:17px}
 #net{position:fixed;left:0;right:0;top:0;z-index:5;background:var(--wine);color:#fff;text-align:center;font-weight:700;padding:max(10px,env(safe-area-inset-top)) 16px 10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -52,6 +56,6 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 <div id="net" hidden>Відновлюємо зв'язок…</div>
 <main id="app"></main>
 <script src="lib/supabase.js"></script>
-<script src="go.js?v=3"></script>
+<script src="go.js?v=4"></script>
 </body>
 </html>
