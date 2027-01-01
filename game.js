@@ -92,9 +92,9 @@ $$('.long').forEach(e => e.style.textShadow = longShadow(22));
 
 /* ---------- питання ---------- */
 let own = store.get('own', []), off = new Set(store.get('off', [])), shown = false;
-const bank = () => [...QUESTIONS, ...own].map((q, i) => ({ ...q, no: i + 1 }));
+const bank = () => [...QUESTIONS.map(q => ({ ...q, lv: q.lv || 1 })), ...own.map(q => ({ ...q, lv: 0 }))].map((q, i) => ({ ...q, no: i + 1 }));   // lv: 1 легке, 2 складне, 0 своє
 function drawList() {
-  $('#qs').innerHTML = bank().map(q => `<label><input type="checkbox" data-a="${esc(q.a)}" ${off.has(q.a) ? '' : 'checked'}><b>${q.no}</b><span>${esc(q.q)}</span>${shown ? `<em>${esc(q.a)}</em>` : ''}</label>`).join('');
+  $('#qs').innerHTML = bank().map(q => `<label><input type="checkbox" data-a="${esc(q.a)}" ${off.has(q.a) ? '' : 'checked'}><b>${q.no}</b><span>${esc(q.q)} <small>${['своє', 'легке', 'складне'][q.lv]}</small></span>${shown ? `<em>${esc(q.a)}</em>` : ''}</label>`).join('');
   $('#l-show').textContent = shown ? 'Сховати відповіді' : 'Показати відповіді';
 }
 $('#qs').onchange = e => { const a = e.target.dataset.a; e.target.checked ? off.delete(a) : off.add(a); store.set('off', [...off]) };
@@ -110,7 +110,7 @@ $('#l-form').onsubmit = e => {
 };
 
 /* ---------- налаштування ---------- */
-let cfg = { teams: 4, rounds: 5, time: 30, turns: 0, steal: 0, tasks: 1, v: 4, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
+let cfg = { teams: 4, rounds: 5, time: 30, level: 2, turns: 0, steal: 0, tasks: 1, v: 4, names: ['Леви', 'Орли', 'Кедри', 'Полум\'я', 'Сіль', 'Маяк'], ...store.get('cfg', {}) };
 if (![0, 30, 60].includes(cfg.time)) cfg.time = 30;
 if (store.get('cfg', {}).v !== 4) Object.assign(cfg, { steal: 0, tasks: 1, v: 4 });      // старі налаштування: завдання замість перехоплення
 function seg(id, key, opts) {
@@ -118,8 +118,12 @@ function seg(id, key, opts) {
   $(id).innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${cfg[key] === v}">${t}</button>`).join('');
   $(id).onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; cfg[key] = +v; store.set('cfg', cfg); drawSetup(); emit(); lobby() };
 }
+/* Раундів завжди кратно командам: кожна команда починає раунд однакову кількість разів. */
+const roundOpts = () => [1, 2, 3, 4].map(k => k * cfg.teams).filter((n, i) => n <= 12 || i < 1);
+function fixRounds() { const o = roundOpts(); if (!o.includes(cfg.rounds)) { cfg.rounds = o.reduce((a, b) => Math.abs(b - cfg.rounds) < Math.abs(a - cfg.rounds) ? b : a); store.set('cfg', cfg) } }
 function drawSetup() {
-  seg('#o-teams', 'teams', [2, 3, 4, 5, 6].map(n => [n, n])); seg('#o-rounds', 'rounds', [3, 5, 7, 10].map(n => [n, n])); seg('#o-time', 'time', [[0, 'Без таймера'], [30, '30 с'], [60, '60 с']]);
+  fixRounds(); seg('#o-level', 'level', [[2, 'Складні'], [1, 'Легкі'], [3, 'Усі']]);
+  seg('#o-teams', 'teams', [2, 3, 4, 5, 6].map(n => [n, n])); seg('#o-rounds', 'rounds', roundOpts().map(n => [n, n])); seg('#o-time', 'time', [[0, 'Без таймера'], [30, '30 с'], [60, '60 с']]);
   seg('#o-turns', 'turns', [[0, 'Грає далі'], [1, 'Передає хід']]); seg('#o-tasks', 'tasks', [[1, 'Увімкнено'], [0, 'Вимкнено']]); seg('#o-steal', 'steal', [[1, 'Увімкнено'], [0, 'Вимкнено']]);
   $('#names').innerHTML = cfg.names.slice(0, cfg.teams).map((n, i) => `<input type="text" id="name${i}" maxlength="16" value="${esc(n)}" aria-label="Назва команди ${i + 1}">`).join('');
   const s = store.get('game'); $('#b-resume').hidden = !(s && s.phase !== 'final');
@@ -137,8 +141,9 @@ function save() { store.set('game', S); if (window.claude?.hot?.snapshot) window
 function view(id) { $$('.view').forEach(v => v.classList.toggle('on', v.id === id)) }
 
 function newGame() {
-  let pool = bank().filter(q => !off.has(q.a)); if (!pool.length) { info('Немає питань', 'Позначте хоча б одне питання у списку.'); return }
-  let seen = store.get('seen', []); const n = Math.min(cfg.rounds, pool.length);
+  fixRounds(); const pool = bank().filter(q => !off.has(q.a) && (cfg.level === 3 || !q.lv || q.lv === cfg.level)), need = cfg.teams;
+  if (pool.length < need) { info('Замало слів', `Потрібно щонайменше ${need}, по одному раунду на команду. Позначте більше питань у списку або змініть складність.`); return }
+  let seen = store.get('seen', []); const n = Math.min(cfg.rounds, pool.length - pool.length % need);
   let fresh = pool.filter(q => !seen.includes(q.a)); if (fresh.length < n) { seen = []; fresh = pool }
   const picked = [], left = shuffle(fresh);           // чергуємо категорії
   while (picked.length < n) { let i = left.findIndex(q => q.c !== picked.at(-1)?.c); picked.push(...left.splice(Math.max(i, 0), 1)) }
@@ -181,7 +186,7 @@ function render(hot = '', note = '') {
   $('#keys').innerHTML = [...ABC].map(c => { const u = S.used.includes(c); return `<button data-c="${c}" class="${u ? (L.includes(c) ? 'yes' : 'no') : ''}" ${u || S.phase !== 'letter' ? 'disabled' : ''}>${c}</button>` }).join('');
   $('#wheel').classList.toggle('ready', S.phase === 'spin' && !spinning);
   $('#hub').disabled = S.phase !== 'spin' || spinning;
-  $('#b-word').disabled = !['spin', 'letter', 'stealing'].includes(S.phase) || spinning; $('#b-pass').textContent = S.phase === 'steal' ? 'Без перехоплення' : 'Передати хід'; $('#b-pass').disabled = done || spinning;
+  $('#b-word').disabled = !['spin', 'letter', 'stealing'].includes(S.phase) || spinning; $('#b-word').textContent = $('#b-word').disabled ? 'Назвати слово' : `Назвати слово: +${bonus()}`; $('#b-pass').textContent = S.phase === 'steal' ? 'Без перехоплення' : 'Передати хід'; $('#b-pass').disabled = done || spinning;
   $('#b-undo').disabled = !hist.length || spinning; $('#b-open').disabled = done || spinning;
   say(spinning === 'word' ? 'Перевіряємо слово…' : spinning ? 'Барабан крутиться…' : note || prompt());
   if (done) { $('#fact h2').textContent = S.win == null ? 'Слово відкрито' : `${S.teams[S.win].n}: слово відгадано`; $('#fact p').textContent = q.f || ''; $('#b-next').textContent = mult() > 1 ? 'Підсумки гри' : 'Наступний раунд' }
@@ -280,7 +285,9 @@ async function guess(raw) {
   await new Promise(r => setTimeout(r, calm ? 900 : 1900)); spinning = false; clockKey = '';
   if (v === norm(word())) award(); else { sfx.bad(); shake(); thief ? endSteal('Ні, інше слово.') : miss('Ні, інше слово.', true) }
 }
-function award() { const w = actor(); S.teams[w].s += (300 + 100 * closed()) * mult(); finish(w) }
+/* 500 за кожну закриту літеру: хто знає слово, тому вигідніше назвати його одразу, ніж відкривати по літері. */
+const bonus = () => 500 * closed() * mult();
+function award() { const w = actor(); S.teams[w].s += bonus(); finish(w) }
 $('#d-word form').onsubmit = e => { e.preventDefault(); const v = $('#w-in').value; if (!norm(v)) return; $('#d-word').close(); guess(v) };
 $('#b-word').onclick = () => { $('#w-in').value = ''; $('#w-team').textContent = `${S.teams[actor()].n}, яке слово?`; $('#d-word').showModal(); $('#w-in').focus() };
 const live = () => S && !['done', 'intro', 'final'].includes(S.phase) && !spinning;

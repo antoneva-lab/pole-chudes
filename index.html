@@ -45,18 +45,18 @@ button.go{background:var(--red);color:#fff}button.light{background:var(--paper);
 @keyframes beat{50%{box-shadow:0 0 0 calc(var(--w)*.03) var(--paper),0 calc(var(--w)*.02) calc(var(--w)*.05) #0006}}
 
 #start{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;overflow:hidden auto;overflow-x:clip}
-#start>.txt{padding:1.5rem 0 1.5rem 4rem;display:grid;gap:1.2rem;z-index:2}
+#start>.txt{padding:1.5rem 0 1.5rem 4rem;display:grid;gap:1.1rem;z-index:2}
 #start h1{font-size:6.1rem;white-space:nowrap;font-weight:900;line-height:.98;letter-spacing:-.035em}
 #start .big{--w:min(58vw,118vh);position:absolute;left:62vw;top:50%;margin-top:calc(var(--w)/-2);animation:turnin 1.2s var(--ease)}
 @keyframes turnin{from{transform:translateX(60%) rotate(90deg)}}
 .lead{font-size:1.45rem;max-width:30em}
-.set{background:var(--paper);color:var(--ink);border-radius:2rem;padding:1.5rem 1.8rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.6rem;max-width:44rem}#names,.wide{grid-column:1/-1}.opt.wide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.set{background:var(--paper);color:var(--ink);border-radius:2rem;padding:1.3rem 1.8rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.95rem 1.6rem;max-width:44rem}#names,.wide{grid-column:1/-1}.opt.wide{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .opt{display:grid;gap:.4rem;align-content:start}
 .seg{display:flex;flex-wrap:wrap;gap:.35rem}.seg button{background:#0c165014;color:var(--ink);padding:.35em .95em}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 #names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;padding:.5em .9em;background:#0c165014;color:var(--ink);font-weight:700;font-size:max(13px,1em)}
 .row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
-#start .go{font-size:1.35rem;padding:.75em 1.7em}
+#start .go{font-size:1.3rem;padding:.7em 1.5em}#start .row{gap:.55rem}#start .row button:not(.go){padding:.55em 1.05em}
 #b-join{display:none;color:inherit;padding:.6em 0;font-weight:700}
 @media (max-aspect-ratio:1/1){
  #b-join:not([hidden]){display:inline-block}
@@ -73,11 +73,11 @@ input[type=text]{width:100%;min-height:2.75rem;border:0;border-radius:1rem;paddi
   <div class="big wheel"></div>
   <div class="txt">
     <h1 class="long">Поле чудес</h1>
-    <p class="lead">Біблійні слова, барабан і команди. Крутіть, називайте літери, відгадуйте слово.</p>
     <div class="set">
       <div class="opt"><b>Скільки команд</b><div class="seg" id="o-teams"></div></div>
       <div class="opt"><b>Скільки раундів</b><div class="seg" id="o-rounds"></div></div>
       <div id="names"></div>
+      <div class="opt"><b>Слова</b><div class="seg" id="o-level"></div></div>
       <div class="opt"><b>Час на літеру</b><div class="seg" id="o-time"></div></div>
       <div class="opt"><b>Команда, що вгадала літеру</b><div class="seg" id="o-turns"></div></div>
       <div class="opt" id="w-tasks"><b>Завдання тим, хто чекає</b><div class="seg" id="o-tasks"></div></div>
@@ -185,7 +185,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 .x{position:sticky;top:0;float:right;margin-left:1rem;z-index:2;box-shadow:0 .3rem 1.2rem #0c165040}#d-list{width:min(94vw,70rem)}#d-list p{font-size:1.05rem}
 .qs{display:grid;gap:.5rem;margin-top:1.2rem}
 .qs label{display:grid;grid-template-columns:auto 2.4em minmax(0,1fr);gap:.2rem .8rem;align-items:start;background:#0c16500f;border-radius:1rem;padding:.8rem 1rem;cursor:pointer}
-.qs input{width:22px;height:22px;accent-color:var(--blue)}.qs em{font-style:normal;font-weight:800;grid-column:3;color:var(--red)}
+.qs small{opacity:.6;white-space:nowrap}.qs input{width:22px;height:22px;accent-color:var(--blue)}.qs em{font-style:normal;font-weight:800;grid-column:3;color:var(--red)}
 #d-list form{display:grid;gap:.6rem;margin-top:1.4rem}#d-list form h3{font-size:1.2rem}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}#start,#game,#final{z-index:1}
 .sec.hit{animation:hit .4s 4 alternate}@keyframes hit{to{fill:#fff}}
@@ -204,7 +204,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <dialog id="d-rules"><h2>Правила</h2><ul>
 <li>Команда крутить барабан і називає літеру. Очки з барабана множаться на кількість таких літер.</li>
 <li>Вгадали – крутите ще раз. Не вгадали або не встигли – хід переходить.</li>
-<li>Слово можна назвати у свій хід: +300 і ще по 100 за кожну закриту літеру.</li>
+<li>Слово можна назвати у свій хід: по 500 очок за кожну закриту літеру. Що раніше назвете, то більше отримаєте.</li>
 <li><b>Міні-завдання</b> – поки грає інша команда, ви розв'язуєте своє на телефоні: 60 секунд, +100 очок. Радьтеся пошепки, відповідає капітан.</li>
 <li><b>Перехоплення</b> (якщо ввімкнено) – якщо команда помилилася, інші мають 10 секунд. Хто перший натисне чи підніме руку, називає слово. На раунд кожна команда має одне перехоплення.</li>
 <li><b>Манна</b> – відкрийте будь-яку клітинку.</li>
@@ -213,7 +213,7 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <li><b>Кит</b> – пропускаєте хід, як Йона.</li>
 <li><b>Потоп</b> – змиває очки, зароблені в цьому раунді.</li>
 <li>В останньому раунді всі очки подвоюються.</li></ul><div class="row"><button class="go" data-close>Зрозуміло</button></div></dialog>
-<dialog id="d-list"><button class="go x" data-close>Закрити</button><h2>Питання й відповіді</h2><p>Відкрийте цю сторінку на телефоні ведучого, щоб не показувати відповіді на проєкторі. Номер картки під час гри видно вгорі. У гру потрапляють лише позначені питання.</p>
+<dialog id="d-list"><button class="go x" data-close>Закрити</button><h2>Питання й відповіді</h2><p>Відкрийте цю сторінку на телефоні ведучого, щоб не показувати відповіді на проєкторі. Номер картки під час гри видно вгорі. У гру потрапляють лише позначені питання вибраної складності.</p>
 <div class="row"><button id="l-show">Показати відповіді</button><button id="l-all">Позначити всі</button><button id="l-none">Зняти всі</button></div><div class="qs" id="qs"></div>
 <form id="l-form"><h3>Додати своє питання</h3><input type="text" id="n-a" placeholder="Відповідь, до 16 літер у слові" aria-label="Відповідь"><input type="text" id="n-q" placeholder="Завдання" aria-label="Завдання"><input type="text" id="n-f" placeholder="Цікавий факт після відгадки" aria-label="Факт"><div><button>Додати</button> <span id="n-msg"></span></div></form></dialog>
 <style>
@@ -228,8 +228,8 @@ dialog button:not(.go):not(.light){background:var(--blue)}
 <div class="h" id="n-hqr"></div><div class="h"><h2>Пульт ведучого</h2><p>Скануйте лише своїм телефоном: на ньому буде видно відповідь. Зробіть це до того, як увімкнете проєктор.</p><div class="row"><button class="go" id="n-back">Готово</button></div></div></div></dialog>
 <div id="pop"></div><canvas id="fx"></canvas>
 
-<script src="questions.js?v=3"></script>
-<script src="tasks.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="questions.js?v=6"></script>
+<script src="tasks.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>
