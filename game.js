@@ -134,7 +134,7 @@ $('#names').oninput = e => { cfg.names[+e.target.id.slice(4)] = e.target.value; 
 let S = null, hist = [], tm, builtFor = '', M = null, left = 0;   // M – відкрите вікно події, left – секунди на літеру
 const norm = s => s.toUpperCase().replace(/[^А-ЯҐЄІЇ]/g, '');
 const word = () => S.qs[S.r].a.toUpperCase(), T = () => S.teams[S.turn];
-const mult = () => S.r === S.qs.length - 1 ? 2 : 1;
+const last = () => S.r === S.qs.length - 1;      // останній раунд, очки в ньому звичайні
 const closed = () => [...norm(word())].filter(c => !S.open.includes(c)).length;
 const keep = () => { hist.push(JSON.stringify(S)); if (hist.length > 60) hist.shift() };
 function save() { store.set('game', S); if (window.claude?.hot?.snapshot) window.claude.hot.snapshot(() => ({ game: S })) }
@@ -152,10 +152,10 @@ function newGame() {
 }
 function intro() {
   S.phase = 'intro'; save(); render(); view('intro'); sfx.swoosh(); emit();
-  $('.bars').innerHTML = [0, 1, 2, 3, 4].map(i => `<i style="--i:${i};--c:${mult() > 1 ? R : ['#1d3bdc', '#2342e6'][i % 2]}"></i>`).join('');
-  $('#i-round').textContent = mult() > 1 ? 'Останній раунд, усі очки подвоюються' : `Раунд ${S.r + 1} з ${S.qs.length}`;
+  $('.bars').innerHTML = [0, 1, 2, 3, 4].map(i => `<i style="--i:${i};--c:${last() ? R : ['#1d3bdc', '#2342e6'][i % 2]}"></i>`).join('');
+  $('#i-round').textContent = last() ? 'Останній раунд' : `Раунд ${S.r + 1} з ${S.qs.length}`;
   $('#i-cat').textContent = S.qs[S.r].c; $('#i-team').textContent = `Починає команда ${T().n}`;
-  $('#i-cat').style.textShadow = mult() > 1 ? longShadow(22).replaceAll('#1229a6', '#a80f1d') : longShadow(22); $('#b-intro').className = mult() > 1 ? 'light' : 'go';
+  $('#i-cat').style.textShadow = last() ? longShadow(22).replaceAll('#1229a6', '#a80f1d') : longShadow(22); $('#b-intro').className = last() ? 'light' : 'go';
 }
 function begin() { if (S?.phase !== 'intro') return; S.phase = 'spin'; freshTasks(); builtFor = ''; view('game'); render(); save() }
 $('#b-intro').onclick = begin;
@@ -168,7 +168,7 @@ function buildBoard() {
 }
 function prompt() {
   const t = `<b>${esc(T().n)}</b>`;
-  return { steal: '<b>Перехоплення!</b> Хто перший знає слово?', stealing: `<b>${esc(S.teams[S.thief]?.n)}</b>, яке слово?`, spin: `${t}, крутіть барабан`, letter: S.val === '×2' ? `${t}, літера подвоїть очки раунду` : `${t}, назвіть літеру за ${S.val * mult()}`, pick: `${t}, оберіть закриту клітинку` }[S.phase] || '';
+  return { steal: '<b>Перехоплення!</b> Хто перший знає слово?', stealing: `<b>${esc(S.teams[S.thief]?.n)}</b>, яке слово?`, spin: `${t}, крутіть барабан`, letter: S.val === '×2' ? `${t}, літера подвоїть очки раунду` : `${t}, назвіть літеру за ${S.val}`, pick: `${t}, оберіть закриту клітинку` }[S.phase] || '';
 }
 function say(h) { const m = $('#msg'); if (m.dataset.h === h) return; m.dataset.h = h; m.innerHTML = h; if (!calm) m.animate([{ transform: 'translateX(-1.5rem)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }) }
 function render(hot = '', note = '') {
@@ -189,7 +189,7 @@ function render(hot = '', note = '') {
   $('#b-word').disabled = !['spin', 'letter', 'stealing'].includes(S.phase) || spinning; $('#b-word').textContent = $('#b-word').disabled ? 'Назвати слово' : `Назвати слово: +${bonus()}`; $('#b-pass').textContent = S.phase === 'steal' ? 'Без перехоплення' : 'Передати хід'; $('#b-pass').disabled = done || spinning;
   $('#b-undo').disabled = !hist.length || spinning; $('#b-open').disabled = done || spinning;
   say(spinning === 'word' ? 'Перевіряємо слово…' : spinning ? 'Барабан крутиться…' : note || prompt());
-  if (done) { $('#fact h2').textContent = S.win == null ? 'Слово відкрито' : `${S.teams[S.win].n}: слово відгадано`; $('#fact p').textContent = q.f || ''; $('#b-next').textContent = mult() > 1 ? 'Підсумки гри' : 'Наступний раунд' }
+  if (done) { $('#fact h2').textContent = S.win == null ? 'Слово відкрито' : `${S.teams[S.win].n}: слово відгадано`; $('#fact p').textContent = q.f || ''; $('#b-next').textContent = last() ? 'Підсумки гри' : 'Наступний раунд' }
   const box = $('#teams'); box.style.setProperty('--c', S.teams.length); box.classList.toggle('many', S.teams.length > 4);
   if (box.children.length !== S.teams.length) box.innerHTML = S.teams.map((_, i) => `<button class="team" data-t="${i}"><span><i></i><small></small></span><b>0</b></button>`).join('');
   S.teams.forEach((t, i) => { const e = box.children[i]; e.classList.toggle('act', done ? i === S.win : S.phase === 'steal' ? false : i === actor()); e.classList.toggle('can', canSteal(i)); const c = captain(i); e.querySelector('i').textContent = t.n; e.querySelector('small').textContent = c ? 'Капітан: ' + c.name : ''; count(e, t.s) });
@@ -235,7 +235,7 @@ async function spin() {
   if (!S || S.phase !== 'spin' || spinning || $('dialog[open]')) return;
   keep(); spinning = true; render(); const i = Math.random() * N | 0; await spinTo(i); spinning = false;
   const v = SECT[i][0];
-  if (+v) { S.val = +v; S.phase = 'letter'; pop(v * mult()); sfx.good() }
+  if (+v) { S.val = +v; S.phase = 'letter'; pop(v); sfx.good() }
   else if (v === '×2') { S.val = v; S.phase = 'letter'; pop(v); sfx.good() }
   else if (v === 'Манна') { S.phase = 'pick'; sfx.good(); render(); save(); await info('Манна', 'Подарунок з неба: команда відкриває будь-яку клітинку.') ; return }
   else if (v === 'Скринька') { sfx.good(); render(); save(); chest(); return }
@@ -251,8 +251,8 @@ function chest() {
   box.innerHTML = [1, 2, 3].map(n => `<button type="button">${n}</button>`).join('');
   M.pick = i => {
     if (M.mine != null || !(i in M.pr)) return; const pr = M.pr; M.mine = i; box.children[i].classList.add('mine');
-    [...box.children].forEach((o, j) => setTimeout(() => { o.classList.add('flip'); setTimeout(() => o.textContent = pr[j] ? '+' + pr[j] * mult() : 'Відкрити літеру', 200) }, j === i ? 0 : 900));
-    S.teams[team].s += pr[i] * mult(); if (!pr[i]) S.phase = 'pick'; sfx.win(); confetti(70); setTimeout(() => { x.hidden = false; x.focus() }, 1300); render(); save();
+    [...box.children].forEach((o, j) => setTimeout(() => { o.classList.add('flip'); setTimeout(() => o.textContent = pr[j] ? '+' + pr[j] : 'Відкрити літеру', 200) }, j === i ? 0 : 900));
+    S.teams[team].s += pr[i]; if (!pr[i]) S.phase = 'pick'; sfx.win(); confetti(70); setTimeout(() => { x.hidden = false; x.focus() }, 1300); render(); save();
   };
   [...box.children].forEach((b, i) => b.onclick = () => M.pick(i));
   d.showModal(); emit();
@@ -262,7 +262,7 @@ function open(c) { S.used.push(c); S.open.push(c); const n = [...norm(word())].f
 function letter(c) {
   if (S.phase !== 'letter' || S.used.includes(c) || $('dialog[open]')) return; keep();
   if (norm(word()).includes(c)) {
-    const n = open(c), t = T(); t.s += S.val === '×2' ? Math.max(300 * mult(), t.s - t.b) : S.val * n * mult();
+    const n = open(c), t = T(); t.s += S.val === '×2' ? Math.max(300, t.s - t.b) : S.val * n;
     S.phase = 'spin'; S.val = null; if (!closed()) return finish(S.turn, c); if (cfg.turns) nextTurn();
     render(c, `${n > 1 ? `Є ${n} ${plural(n, 'літера', 'літери', 'літер')} ${c}` : `Літера ${c} є`}! <b>${esc(T().n)}</b>, крутіть ${cfg.turns ? 'барабан' : 'ще раз'}`);
   } else { S.used.push(c); sfx.bad(); shake(); return miss(`Літери ${c} немає.`) }
@@ -286,7 +286,7 @@ async function guess(raw) {
   if (v === norm(word())) award(); else { sfx.bad(); shake(); thief ? endSteal('Ні, інше слово.') : miss('Ні, інше слово.', true) }
 }
 /* 500 за кожну закриту літеру: хто знає слово, тому вигідніше назвати його одразу, ніж відкривати по літері. */
-const bonus = () => 500 * closed() * mult();
+const bonus = () => 500 * closed();
 function award() { const w = actor(); S.teams[w].s += bonus(); finish(w) }
 $('#d-word form').onsubmit = e => { e.preventDefault(); const v = $('#w-in').value; if (!norm(v)) return; $('#d-word').close(); guess(v) };
 $('#b-word').onclick = () => { $('#w-in').value = ''; $('#w-team').textContent = `${S.teams[actor()].n}, яке слово?`; $('#d-word').showModal(); $('#w-in').focus() };
@@ -342,10 +342,10 @@ function answer(i, m) {
   if (t.k === 'ana') { if (norm(String(v)) === norm(t.a)) x.st = 'ok'; else x.bad++ }
   else if (t.k === 'order') x.st = Array.isArray(v) && v.map(n => x.o[n]).join('|') === t.o.join('|') ? 'ok' : 'no';
   else x.st = (t.k === 'tf' ? v === t.a : x.o[v] === t.o[0]) ? 'ok' : 'no';
-  if (x.st === 'ok') S.tw[i] += TPTS * mult(); save();
+  if (x.st === 'ok') S.tw[i] += TPTS; save();
 }
 const pubTask = (x, i) => { if (!x || !cfg.tasks || !waits(i)) return null; const t = TASKS[x.k], on = x.st === 'on';
-  return { id: x.id, k: t.k, q: t.q, o: x.o, left: x.left, st: x.st, bad: x.bad, p: TPTS * mult(), f: on ? '' : t.k === 'ana' || t.k === 'q' ? `Правильна відповідь: ${t.a || t.o[0]}.` : t.k === 'order' ? 'Правильний порядок: ' + t.o.join(', ') + '.' : (t.a ? 'Це правда. ' : 'Це неправда. ') + t.f } };
+  return { id: x.id, k: t.k, q: t.q, o: x.o, left: x.left, st: x.st, bad: x.bad, p: TPTS, f: on ? '' : t.k === 'ana' || t.k === 'q' ? `Правильна відповідь: ${t.a || t.o[0]}.` : t.k === 'order' ? 'Правильний порядок: ' + t.o.join(', ') + '.' : (t.a ? 'Це правда. ' : 'Це неправда. ') + t.f } };
 
 /* ---------- телефони ---------- */
 /* Екран на проєкторі веде гру сам: телефони лише надсилають дії й отримують стан без відповіді.
@@ -363,8 +363,8 @@ function pub(host) {
   const o = { seq, phase: S ? S.phase : 'lobby', busy: spinning, teams: names.map((t, i) => ({ n: t.n, s: t.s, cap: captain(i)?.id || null, cn: captain(i)?.name || '', c: Object.values(players).filter(p => p.team === i).length })) };
   if (!S) return o;
   const q = S.qs[S.r], L = norm(word());
-  Object.assign(o, { turn: actor(), r: S.r + 1, of: S.qs.length, x2: mult() > 1, cat: q.c, val: S.val, win: S.win ?? null, left: limit() ? left : null, can: S.teams.map((_, i) => i).filter(i => S.phase === 'steal' ? canSteal(i) : cfg.steal && free(i)), note: $('#msg').textContent,
-    m: M && { k: M.k, h: M.h, p: M.p, mine: M.mine ?? null, got: M.mine == null ? null : M.pr[M.mine] * mult() } });
+  Object.assign(o, { turn: actor(), r: S.r + 1, of: S.qs.length, last: last(), cat: q.c, val: S.val, win: S.win ?? null, left: limit() ? left : null, can: S.teams.map((_, i) => i).filter(i => S.phase === 'steal' ? canSteal(i) : cfg.steal && free(i)), note: $('#msg').textContent,
+    m: M && { k: M.k, h: M.h, p: M.p, mine: M.mine ?? null, got: M.mine == null ? null : M.pr[M.mine] } });
   if (S.phase !== 'intro') Object.assign(o, { q: q.q, used: S.used.map(c => [c, L.includes(c)]), board: word().split(' ').map(w => [...w].map(c => ABC.includes(c) ? (S.open.includes(c) ? c : 0) : '=' + c)) });
   if (S.tk) o.tk = S.tk.map(pubTask);
   if (S.phase === 'done') o.f = q.f || '';

@@ -54,7 +54,7 @@ function draw() {
   const key = JSON.stringify([s.phase, s.busy, s.teams, s.turn, s.r, s.used, s.board, s.val, s.m, s.win, wording, me.team, xk, tsel, s.phase === 'letter' || s.phase === 'pick' ? 0 : s.note]);
   let b;
   if (s.phase === 'lobby') b = `${head}<h1>${cap ? 'Ви капітан!' : 'Ви в грі!'}</h1><p>${cap ? 'Коли настане ваш хід, тут з\'являться кнопки. Радьтеся з командою й тисніть.' : 'Тут буде видно питання і слово. Пульт можна передавати одне одному.'}</p>${role}<button class="big" data-a="leave">Змінити команду</button>`;
-  else if (s.phase === 'intro') b = `${head}<h1>${esc(s.cat)}</h1><p class="clue">${s.x2 ? 'Останній раунд, усі очки подвоюються' : `Раунд ${+s.r} з ${+s.of}`}. Починає команда ${esc(s.teams[s.turn].n)}.</p>${role}`;
+  else if (s.phase === 'intro') b = `${head}<h1>${esc(s.cat)}</h1><p class="clue">${s.last ? 'Останній раунд' : `Раунд ${+s.r} з ${+s.of}`}. Починає команда ${esc(s.teams[s.turn].n)}.</p>${role}`;
   else if (s.phase === 'final') { const top = Math.max(...s.teams.map(x => x.s)); b = `${head}<h1>${t.s === top ? 'Ви на вершині!' : 'Гру завершено'}</h1>${listHtml({ ...s, teams: [...s.teams].sort((x, y) => y.s - x.s) })}` }
   else {
     b = `${head}${x ? taskHtml(x, cap, t) : ''}<p class="clue ${x ? 'low' : ''}">${esc(s.q)}</p>${boardHtml(s)}`;
@@ -79,10 +79,10 @@ function mineHtml(s) {
   if (s.m?.k === 'info') return `<div class="mine"><h2>${esc(s.m.h)}</h2><p>${esc(s.m.p)}</p><button class="go big" data-a="ok">Далі</button></div>`;
   if (s.m?.k === 'chest') return s.m.mine == null ? `<div class="mine"><h2>Скринька</h2><p>Оберіть одну з трьох.</p><div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div></div>` : `<div class="mine"><h2>${s.m.got ? '+' + +s.m.got : 'Відкрийте літеру!'}</h2><button class="go big" data-a="ok">Далі</button></div>`;
   if (wording || s.phase === 'stealing') return `<form class="mine" id="f-word"><div class="say">${s.phase === 'stealing' ? clockHtml(s) : ''}<h2>Яке слово?</h2></div><p>${s.phase === 'stealing' ? 'Ви перехопили! Є одна спроба.' : s.can?.length ? 'Якщо помилитеся, інші зможуть перехопити.' : 'Якщо помилитеся, хід перейде далі.'}</p><input id="word" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Слово"><button class="go big">Відповісти</button>${s.phase === 'stealing' ? '' : '<button type="button" class="big" data-a="back">Повернутися</button>'}</form>`;
-  const w = `<button class="big" data-a="wording">Знаємо слово: +${500 * s.board.flat().filter(c => c === 0).length * (s.x2 ? 2 : 1)}</button>`;
+  const w = `<button class="big" data-a="wording">Знаємо слово: +${500 * s.board.flat().filter(c => c === 0).length}</button>`;
   if (s.phase === 'spin') return `<div class="mine"><button class="go spin" data-a="spin">Крутити</button>${w}</div>`;
   if (s.phase === 'pick') return `<div class="mine"><p class="say">Натисніть на будь-яку червону клітинку у слові.</p></div>`;
-  return `<div class="mine"><div class="say">${clockHtml(s)}<span>${s.val === '×2' ? 'Літера подвоїть очки раунду' : 'Літера за ' + s.val * (s.x2 ? 2 : 1)}</span></div>${keysHtml(s, true)}<button class="go big" data-a="letter" ${sel ? '' : 'disabled'}>${sel ? 'Відкрити літеру ' + sel : 'Оберіть літеру'}</button>${w}</div>`;
+  return `<div class="mine"><div class="say">${clockHtml(s)}<span>${s.val === '×2' ? 'Літера подвоїть очки раунду' : 'Літера за ' + s.val}</span></div>${keysHtml(s, true)}<button class="go big" data-a="letter" ${sel ? '' : 'disabled'}>${sel ? 'Відкрити літеру ' + sel : 'Оберіть літеру'}</button>${w}</div>`;
 }
 function drawHost() {
   if (!st) return set(`<h1>${tries > 8 ? 'Гру не знайдено' : 'Підключаємося…'}</h1><p>${tries > 8 ? 'Відкрийте гру на ноутбуці та знову скануйте код ведучого.' : ''}</p>`, true);
@@ -94,7 +94,7 @@ function drawHost() {
     if (s.phase === 'intro') b += `<button class="go big" data-a="begin">Почати раунд</button>`;
     else {
       b += `<p class="clue">${esc(s.q)}</p>${boardHtml(s)}`;
-      if (s.phase === 'done') b += `<button class="go big" data-a="next">${s.x2 ? 'Підсумки гри' : 'Наступний раунд'}</button>`;
+      if (s.phase === 'done') b += `<button class="go big" data-a="next">${s.last ? 'Підсумки гри' : 'Наступний раунд'}</button>`;
       else if (s.busy) b += `<p class="say">Зачекайте кілька секунд…</p>`;
       else if (s.m) b += `<div class="mine"><h2>${esc(s.m.h || 'Скринька')}</h2>${s.m.k === 'chest' && s.m.mine == null ? `<div class="three">${[1, 2, 3].map(n => `<button data-a="chest" data-v="${n - 1}">${n}</button>`).join('')}</div>` : `<p>${esc(s.m.p || '')}</p><button class="go big" data-a="ok">Далі</button>`}</div>`;
       else if (s.phase === 'steal') b += `<div class="mine"><p class="say">Перехоплення! Хто перший підняв руку?</p>${s.can.map(i => `<button class="go big" data-a="buzz" data-v="${i}">${esc(s.teams[i].n)}</button>`).join('')}</div>`;
